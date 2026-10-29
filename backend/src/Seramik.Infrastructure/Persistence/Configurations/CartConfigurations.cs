@@ -25,6 +25,12 @@ public class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
         builder.Property(ci => ci.UnitPriceSnapshot).HasPrecision(12, 2);
         builder.Property(ci => ci.Currency).HasMaxLength(3).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_cart_item_quantity_positive", "quantity > 0");
+            t.HasCheckConstraint("CK_cart_item_unit_price_non_negative", "unit_price_snapshot >= 0");
+        });
+
         builder.HasOne(ci => ci.Cart)
             .WithMany(c => c.Items)
             .HasForeignKey(ci => ci.CartId)

@@ -14,6 +14,11 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.Property(r => r.Body).HasColumnType("text").IsRequired();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_review_rating_range", "rating >= 1 AND rating <= 5");
+        });
+
         // Bir kullanıcı bir ürüne yalnızca 1 inceleme yazabilir
         builder.HasIndex(r => new { r.UserId, r.ProductId }).IsUnique();
         builder.HasIndex(r => new { r.ProductId, r.Status });

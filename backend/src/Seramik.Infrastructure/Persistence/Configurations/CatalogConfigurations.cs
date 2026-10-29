@@ -49,6 +49,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.BasePrice).HasPrecision(12, 2);
         builder.Property(p => p.Currency).HasMaxLength(3).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_product_base_price_non_negative", "base_price >= 0");
+            t.HasCheckConstraint("CK_product_production_days_positive", "estimated_production_days IS NULL OR estimated_production_days > 0");
+        });
+
         builder.HasIndex(p => new { p.CategoryId, p.IsDeleted, p.IsActive });
         builder.HasIndex(p => new { p.ProductType, p.IsActive });
 
@@ -91,6 +97,11 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         builder.Property(pv => pv.OptionValue).HasMaxLength(100).IsRequired();
         builder.Property(pv => pv.Price).HasPrecision(12, 2);
         builder.Property(pv => pv.Currency).HasMaxLength(3).IsRequired();
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_product_variant_price_non_negative", "price >= 0");
+        });
 
         builder.HasIndex(pv => pv.Sku).IsUnique();
         builder.HasIndex(pv => new { pv.ProductId, pv.IsActive });

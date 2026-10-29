@@ -24,7 +24,7 @@ public enum QuoteStatus
     Expired
 }
 
-public class CustomOrderRequest : BaseEntity
+public class CustomOrderRequest : BaseEntity, IConcurrentEntity
 {
     public Guid? UserId { get; set; }
     public string? GuestEmail { get; set; }
@@ -36,12 +36,14 @@ public class CustomOrderRequest : BaseEntity
 
     public Guid? LinkedOrderId { get; set; }
 
+    public uint Version { get; set; } // xmin
+
     public ICollection<CustomOrderQuote> Quotes { get; set; } = new List<CustomOrderQuote>();
     public ICollection<CustomOrderAttachment> Attachments { get; set; } = new List<CustomOrderAttachment>();
     public ICollection<CustomOrderStatusHistory> StatusHistory { get; set; } = new List<CustomOrderStatusHistory>();
 }
 
-public class CustomOrderQuote : BaseEntity
+public class CustomOrderQuote : BaseEntity, IConcurrentEntity
 {
     public Guid CustomOrderRequestId { get; set; }
     public CustomOrderRequest CustomOrderRequest { get; set; } = null!;
@@ -52,6 +54,8 @@ public class CustomOrderQuote : BaseEntity
     public DateTimeOffset ValidUntil { get; set; }
     public string? Note { get; set; }
     public QuoteStatus Status { get; set; } = QuoteStatus.Draft;
+
+    public uint Version { get; set; } // xmin
 }
 
 public class CustomOrderAttachment : BaseEntity

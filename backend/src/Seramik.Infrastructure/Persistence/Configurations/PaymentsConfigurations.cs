@@ -20,6 +20,11 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.ConversationId).HasMaxLength(100).IsRequired();
         builder.Property(p => p.FailureReason).HasMaxLength(500);
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_payment_amount_positive", "amount > 0");
+        });
+
         // Idempotency: conversation_id ve iyzico_payment_id tekil olmalı
         builder.HasIndex(p => p.ConversationId).IsUnique();
         builder.HasIndex(p => p.IyzicoPaymentId)

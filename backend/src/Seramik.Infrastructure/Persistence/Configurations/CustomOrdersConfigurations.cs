@@ -9,6 +9,7 @@ public class CustomOrderRequestConfiguration : IEntityTypeConfiguration<CustomOr
     public void Configure(EntityTypeBuilder<CustomOrderRequest> builder)
     {
         builder.HasKey(cor => cor.Id);
+        builder.Property(cor => cor.Version).IsRowVersion();
         builder.Property(cor => cor.GuestEmail).HasMaxLength(256);
         builder.Property(cor => cor.GuestName).HasMaxLength(150);
         builder.Property(cor => cor.GuestPhone).HasMaxLength(30);
@@ -25,10 +26,16 @@ public class CustomOrderQuoteConfiguration : IEntityTypeConfiguration<CustomOrde
     public void Configure(EntityTypeBuilder<CustomOrderQuote> builder)
     {
         builder.HasKey(coq => coq.Id);
+        builder.Property(coq => coq.Version).IsRowVersion();
         builder.Property(coq => coq.QuoteNumber).HasMaxLength(50).IsRequired();
         builder.Property(coq => coq.Amount).HasPrecision(12, 2);
         builder.Property(coq => coq.Currency).HasMaxLength(3).IsRequired();
         builder.Property(coq => coq.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_custom_order_quote_amount_positive", "amount > 0");
+        });
 
         builder.HasIndex(coq => coq.QuoteNumber).IsUnique();
 

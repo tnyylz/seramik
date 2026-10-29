@@ -117,7 +117,7 @@ public class Session : BaseEntity, IConcurrentEntity
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 }
 
-public class Booking : BaseEntity
+public class Booking : BaseEntity, IConcurrentEntity
 {
     public Guid SessionId { get; set; }
     public Session Session { get; set; } = null!;
@@ -136,4 +136,6 @@ public class Booking : BaseEntity
 
     public DateTimeOffset? CancelledAt { get; set; }
     public string? CancellationReason { get; set; }
+
+    public uint Version { get; set; } // xmin
 }

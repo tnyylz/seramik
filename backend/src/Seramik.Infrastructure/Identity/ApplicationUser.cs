@@ -7,7 +7,6 @@ public class ApplicationUser : IdentityUser<Guid>, ISoftDelete
 {
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
-    public DateOnly? BirthDate { get; set; }
     public string? AvatarStorageKey { get; set; }
 
     public bool IsDeleted { get; set; }

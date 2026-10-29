@@ -26,6 +26,15 @@ public class ServiceConfiguration : IEntityTypeConfiguration<Service>
         builder.Property(s => s.Price).HasPrecision(12, 2);
         builder.Property(s => s.Currency).HasMaxLength(3).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_service_price_non_negative", "price >= 0");
+            t.HasCheckConstraint("CK_service_deposit_amount_non_negative", "deposit_amount IS NULL OR deposit_amount >= 0");
+            t.HasCheckConstraint("CK_service_default_capacity_positive", "default_capacity > 0");
+            t.HasCheckConstraint("CK_service_duration_positive", "duration_minutes > 0");
+            t.HasCheckConstraint("CK_service_cancellation_hours_non_negative", "cancellation_hours >= 0");
+        });
+
         builder.HasOne(s => s.Location)
             .WithMany(l => l.Services)
             .HasForeignKey(s => s.LocationId)
@@ -88,6 +97,7 @@ public class SessionConfiguration : IEntityTypeConfiguration<Session>
         // Kontenjan ve zaman CHECK kısıtları
         builder.ToTable(t =>
         {
+            t.HasCheckConstraint("CK_session_capacity_positive", "capacity > 0");
             t.HasCheckConstraint("CK_session_booked_count_non_negative", "booked_count >= 0");
             t.HasCheckConstraint("CK_session_booked_count_within_capacity", "booked_count <= capacity");
             t.HasCheckConstraint("CK_session_starts_before_ends", "starts_at < ends_at");
@@ -113,12 +123,18 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     public void Configure(EntityTypeBuilder<Booking> builder)
     {
         builder.HasKey(b => b.Id);
+        builder.Property(b => b.Version).IsRowVersion();
         builder.Property(b => b.GuestEmail).HasMaxLength(256);
         builder.Property(b => b.GuestName).HasMaxLength(150);
         builder.Property(b => b.GuestPhone).HasMaxLength(30);
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
         builder.Property(b => b.Notes).HasMaxLength(500);
         builder.Property(b => b.CancellationReason).HasMaxLength(500);
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_booking_party_size_positive", "party_size > 0");
+        });
 
         builder.HasIndex(b => new { b.SessionId, b.Status });
         builder.HasIndex(b => new { b.UserId, b.Status });

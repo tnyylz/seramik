@@ -37,7 +37,19 @@ public class StockReservationConfiguration : IEntityTypeConfiguration<StockReser
     public void Configure(EntityTypeBuilder<StockReservation> builder)
     {
         builder.HasKey(sr => sr.Id);
+        builder.Property(sr => sr.Version).IsRowVersion();
         builder.Property(sr => sr.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_stock_reservation_quantity_positive", "quantity > 0");
+        });
+
+        // Tekil ürünler için DB seviyesinde aktif mükerrer rezervasyon engeli (Partial Unique Index)
+        builder.HasIndex(sr => sr.StockItemId)
+            .IsUnique()
+            .HasFilter("status = 'Active' AND is_exclusive = true")
+            .HasDatabaseName("ix_stock_reservations_exclusive");
 
         builder.HasIndex(sr => new { sr.Status, sr.ExpiresAt });
         builder.HasIndex(sr => sr.CartId);
@@ -57,6 +69,11 @@ public class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement
         builder.Property(sm => sm.MovementType).HasConversion<string>().HasMaxLength(50).IsRequired();
         builder.Property(sm => sm.ReferenceType).HasMaxLength(100);
         builder.Property(sm => sm.Note).HasMaxLength(500);
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_stock_movement_quantity_non_zero", "quantity <> 0");
+        });
 
         builder.HasOne(sm => sm.StockItem)
             .WithMany(s => s.Movements)

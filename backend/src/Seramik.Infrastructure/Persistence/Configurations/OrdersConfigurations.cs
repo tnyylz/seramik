@@ -41,6 +41,15 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.TotalAmount).HasPrecision(12, 2);
         builder.Property(o => o.Currency).HasMaxLength(3).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_order_subtotal_non_negative", "subtotal >= 0");
+            t.HasCheckConstraint("CK_order_shipping_cost_non_negative", "shipping_cost >= 0");
+            t.HasCheckConstraint("CK_order_discount_amount_non_negative", "discount_amount >= 0");
+            t.HasCheckConstraint("CK_order_gift_card_amount_non_negative", "gift_card_amount >= 0");
+            t.HasCheckConstraint("CK_order_total_amount_non_negative", "total_amount >= 0");
+        });
+
         builder.Property(o => o.GiftNote).HasMaxLength(500);
 
         builder.Property(o => o.ShippingFirstName).HasMaxLength(100).IsRequired();
@@ -71,6 +80,13 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(oi => oi.UnitPriceSnapshot).HasPrecision(12, 2);
         builder.Property(oi => oi.TotalPrice).HasPrecision(12, 2);
         builder.Property(oi => oi.Currency).HasMaxLength(3).IsRequired();
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_order_item_quantity_positive", "quantity > 0");
+            t.HasCheckConstraint("CK_order_item_unit_price_non_negative", "unit_price_snapshot >= 0");
+            t.HasCheckConstraint("CK_order_item_total_price_non_negative", "total_price >= 0");
+        });
 
         builder.HasOne(oi => oi.Order)
             .WithMany(o => o.Items)

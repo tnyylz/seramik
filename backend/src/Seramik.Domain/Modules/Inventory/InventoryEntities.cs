@@ -34,7 +34,7 @@ public class StockItem : BaseEntity, IConcurrentEntity
     public ICollection<StockMovement> Movements { get; set; } = new List<StockMovement>();
 }
 
-public class StockReservation : BaseEntity
+public class StockReservation : BaseEntity, IConcurrentEntity
 {
     public Guid StockItemId { get; set; }
     public StockItem StockItem { get; set; } = null!;
@@ -43,8 +43,11 @@ public class StockReservation : BaseEntity
     public Guid? OrderId { get; set; }
 
     public int Quantity { get; set; }
+    public bool IsExclusive { get; set; } // Tekil ürünler için true; eşzamanlı ikinci aktif rezervasyonu DB seviyesinde engeller
     public StockReservationStatus Status { get; set; } = StockReservationStatus.Active;
     public DateTimeOffset ExpiresAt { get; set; }
+
+    public uint Version { get; set; } // xmin optimistic concurrency
 }
 
 public class StockMovement : BaseEntity

@@ -45,7 +45,7 @@ public class GiftCardTransaction : BaseEntity
     public decimal BalanceAfter { get; set; }
 }
 
-public class DiscountCode : BaseEntity
+public class DiscountCode : BaseEntity, IConcurrentEntity
 {
     public string Code { get; set; } = string.Empty;
     public DiscountType DiscountType { get; set; }
@@ -59,6 +59,8 @@ public class DiscountCode : BaseEntity
     public DateTimeOffset? ValidFrom { get; set; }
     public DateTimeOffset? ValidUntil { get; set; }
     public bool IsActive { get; set; } = true;
+
+    public uint Version { get; set; } // xmin
 
     public ICollection<DiscountRedemption> Redemptions { get; set; } = new List<DiscountRedemption>();
 }
