@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tailwind v4 tema tanımı — @theme bloğu
+   Bu renkler Tailwind utility class'larında kullanılabilir:
+     bg-primary, text-sage, border-surface vb.
+   ─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Marka renkleri */
+  --color-primary: #1f5f5b;      /* Koyu teal — ana marka rengi */
+  --color-primary-light: #2a7a75;
+  --color-primary-dark: #164440;
+
+  --color-secondary: #2f6f8f;    /* Mavi — ikincil aksiyon */
+  --color-secondary-light: #3d87ab;
+  --color-secondary-dark: #215270;
+
+  --color-sage: #8fb5a3;         /* Açık yeşil-gri — vurgu/hover */
+  --color-sage-light: #aecbbe;
+  --color-sage-dark: #6d9a86;
+
+  --color-surface: #dcebe6;      /* Kart/panel arkaplanı */
+  --color-background: #f6f3ec;   /* Sayfa arkaplanı — krem */
+  --color-accent: #c8754a;       /* Turuncu — CTA butonları */
+  --color-accent-light: #d9906b;
+  --color-accent-dark: #a85d37;
+
+  /* Metin renkleri */
+  --color-text: #1c2b2d;         /* Ana metin — koyu yeşil-siyah */
+  --color-text-muted: #4a6065;
+  --color-text-on-primary: #ffffff;
+
+  /* Yazı tipleri — next/font ile yüklenir, [locale]/layout.tsx'te CSS değişkenleri atanır */
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Kenar yuvarlaklığı */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Temel stil sıfırlama ve genel ayarlar
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Başlıklar serif */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+}
+
+/* Odak halkası — erişilebilirlik */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Kaydırma çubuğu — ince ve markayla uyumlu */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-sage);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary);
+}

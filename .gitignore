@@ -1,0 +1,141 @@
+# ─────────────────────────────────────────────
+# SIRLAR VE HASSAS VERİ — ASLA COMMIT'LEME
+# ─────────────────────────────────────────────
+# dotnet user-secrets zaten repo dışında tutulur
+# ama appsettings.Development.json prodda sır içerebilir
+**/appsettings.*.json
+# appsettings.json'u takip et ama Development'ı hariç tut
+!**/appsettings.json
+!**/appsettings.Production.json
+
+# Frontend ortam değişkenleri
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.development
+**/.env.production
+# Sadece .env.example takip edilebilir
+!**/.env.example
+
+# ─────────────────────────────────────────────
+# YÜKLENEN DOSYALAR — GİT'TE OLMAZ
+# ─────────────────────────────────────────────
+uploads/
+.dev-mail/
+
+# ─────────────────────────────────────────────
+# .NET / C#
+# ─────────────────────────────────────────────
+# Derleme çıktıları
+**/bin/
+**/obj/
+**/[Rr]elease/
+**/[Dd]ebug/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docview
+*.vcxproj.filters
+*.vcxproj.user
+
+# ReSharper
+_ReSharper*/
+*.DotSettings.user
+
+# Rider
+.idea/
+*.sln.iml
+
+# NuGet
+**/packages/
+!**/packages/build/
+*.nupkg
+*.snupkg
+# NuGet.Config (yerel feed içerebilir)
+nuget.config
+
+# Test sonuçları
+**/TestResults/
+**/*.trx
+**/coverage/
+**/coverage.opencover.xml
+**/coverage.cobertura.xml
+
+# Entity Framework migrations snapshot (isteğe bağlı, çoğu takım takip eder)
+# *.Designer.cs — takip et (migration history için gerekli)
+
+# Serilog log dosyaları
+**/logs/
+*.log
+
+# ─────────────────────────────────────────────
+# NODE.JS / NEXT.JS
+# ─────────────────────────────────────────────
+**/node_modules/
+**/.next/
+**/out/
+**/.turbo/
+**/dist/
+**/build/
+
+# Next.js cache
+**/.cache/
+
+# npm / yarn / pnpm
+**/.pnpm-store/
+**/yarn-error.log
+**/npm-debug.log*
+**/yarn-debug.log*
+**/pnpm-debug.log*
+
+# TypeScript
+**/tsconfig.tsbuildinfo
+
+# ESLint cache
+**/.eslintcache
+
+# ─────────────────────────────────────────────
+# İŞLETİM SİSTEMİ
+# ─────────────────────────────────────────────
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+
+# ─────────────────────────────────────────────
+# EDİTÖR / IDE
+# ─────────────────────────────────────────────
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# JetBrains
+.idea/
+*.iml
+
+# ─────────────────────────────────────────────
+# GEÇİCİ / ARAÇ DOSYALARI
+# ─────────────────────────────────────────────
+*.tmp
+*.temp
+*.bak
+*.swp
+*.orig
+*~

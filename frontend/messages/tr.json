@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "siteName": "Seramik Atölyesi",
+    "siteDescription": "El yapımı seramik ürünler, özel sipariş ve atölye deneyimi."
+  },
+  "home": {
+    "title": "Seramik Atölyesi",
+    "subtitle": "El yapımı seramik ürünler, kişiye özel tasarımlar ve atölye deneyimi.",
+    "shopLink": "Ürünleri Keşfet",
+    "bookingLink": "Randevu Al"
+  },
+  "nav": {
+    "products": "Ürünler",
+    "gallery": "Galeri",
+    "about": "Hakkımızda",
+    "contact": "İletişim",
+    "booking": "Randevu",
+    "cart": "Sepet",
+    "account": "Hesabım",
+    "login": "Giriş",
+    "logout": "Çıkış",
+    "admin": "Yönetim"
+  },
+  "cart": {
+    "empty": "Sepetiniz boş",
+    "total": "Toplam",
+    "checkout": "Ödemeye Geç",
+    "remove": "Kaldır",
+    "quantity": "Adet"
+  },
+  "product": {
+    "addToCart": "Sepete Ekle",
+    "outOfStock": "Stokta Yok",
+    "customOrder": "Özel Sipariş",
+    "details": "Ürün Detayları",
+    "materials": "Malzemeler",
+    "dimensions": "Boyutlar",
+    "careInstructions": "Bakım Talimatları",
+    "relatedProducts": "Benzer Ürünler"
+  },
+  "booking": {
+    "title": "Randevu Al",
+    "selectService": "Hizmet Seçin",
+    "selectDate": "Tarih Seçin",
+    "selectTime": "Saat Seçin",
+    "name": "Ad Soyad",
+    "email": "E-posta",
+    "phone": "Telefon",
+    "notes": "Notlar (opsiyonel)",
+    "confirm": "Randevuyu Onayla",
+    "success": "Randevunuz alındı!",
+    "services": {
+      "workshop": "Atölye Turu",
+      "event": "Etkinlik",
+      "storeVisit": "Mağaza Ziyareti"
+    }
+  },
+  "account": {
+    "orders": "Siparişlerim",
+    "favorites": "Favorilerim",
+    "bookings": "Randevularım",
+    "profile": "Profil Bilgilerim",
+    "addresses": "Adreslerim"
+  },
+  "common": {
+    "loading": "Yükleniyor...",
+    "error": "Bir hata oluştu",
+    "retry": "Tekrar Dene",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "confirm": "Onayla",
+    "close": "Kapat",
+    "back": "Geri",
+    "next": "İleri",
+    "search": "Ara",
+    "filter": "Filtrele",
+    "sort": "Sırala",
+    "price": "Fiyat",
+    "currency": "₺",
+    "noResults": "Sonuç bulunamadı",
+    "seeAll": "Tümünü Gör"
+  },
+  "errors": {
+    "notFound": "Sayfa bulunamadı",
+    "serverError": "Sunucu hatası oluştu. Lütfen tekrar deneyin.",
+    "unauthorized": "Bu sayfaya erişim için giriş yapmalısınız.",
+    "forbidden": "Bu sayfaya erişim yetkiniz yok."
+  },
+  "admin": {
+    "title": "Yönetim Paneli",
+    "dashboard": "Gösterge Paneli",
+    "products": "Ürün Yönetimi",
+    "orders": "Siparişler",
+    "bookings": "Randevular",
+    "content": "İçerik Yönetimi",
+    "settings": "Ayarlar"
+  }
+}

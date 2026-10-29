@@ -1,0 +1,255 @@
+using Serilog;
+using Seramik.Api.Infrastructure;
+using Seramik.Api.Middleware;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Seramik.Infrastructure;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bootstrap logger — DI hazır olmadan uygulama başlamadan önce hataları yakalar
+// ─────────────────────────────────────────────────────────────────────────────
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Serilog — appsettings.json / appsettings.{Env}.json'dan yapılandırılır
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Host.UseSerilog((ctx, services, cfg) =>
+        cfg.ReadFrom.Configuration(ctx.Configuration)
+           .ReadFrom.Services(services)
+           .Enrich.FromLogContext()
+    );
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ProblemDetails — RFC 9457 uyumlu hata formatı
+    // Tüm hata yanıtları tutarlı JSON yapısında döner
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddProblemDetails(opts =>
+    {
+        opts.CustomizeProblemDetails = ctx =>
+        {
+            ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
+            // Production'da title/detail genel tutulur; ayrıntı yalnızca logda
+        };
+    });
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Health checks
+    // TODO Phase 1: .AddNpgSql(connectionString) ile veritabanı kontrolü ekle
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddHealthChecks();
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CORS — izin verilen kaynaklar yapılandırmadan okunur (asla wildcard değil)
+    // Development: http://localhost:3000 (appsettings.Development.json)
+    // Production: gerçek alan adı (ortam değişkeni veya appsettings.Production.json)
+    // ─────────────────────────────────────────────────────────────────────────
+    var allowedOrigins = builder.Configuration
+        .GetSection("Cors:AllowedOrigins")
+        .Get<string[]>() ?? [];
+
+    builder.Services.AddCors(opts =>
+        opts.AddDefaultPolicy(policy =>
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials()
+        )
+    );
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Antiforgery — çift gönderim deseni (double-submit cookie pattern)
+    // XSRF-TOKEN: JS tarafından okunabilir çerez (SameSite koruması ile)
+    // X-XSRF-TOKEN: JS'nin gönderdiği başlık, sunucu doğrular
+    // SameSite=Lax tek başına yeterli sayılmaz; antiforgery ek katman sağlar
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddAntiforgery(opts =>
+    {
+        opts.HeaderName = "X-XSRF-TOKEN";
+        opts.Cookie.Name = "XSRF-TOKEN";
+        opts.Cookie.HttpOnly = false;  // JS okuyabilmeli (çift gönderim deseni)
+        opts.Cookie.SameSite = SameSiteMode.Strict;
+        opts.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Kimlik doğrulama / yetkilendirme
+    // TODO Phase 3: ASP.NET Core Identity + Cookie auth eklenecek
+    //   - SignInManager ile controller tabanlı giriş/çıkış
+    //   - Müşteri: 14 gün kayan süre, "beni hatırla" desteği
+    //   - Admin: 30 dk boşta kalma, zorunlu TOTP 2FA
+    //   - HttpOnly + Secure + SameSite=Lax çerez
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddAuthentication();
+    builder.Services.AddAuthorization();
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Rate limiting
+    // TODO Phase 3: Giriş, kayıt, şifre sıfırlama, hediye çeki kodu deneme,
+    //   iletişim formu, ödeme başlatma endpoint'leri için rate limit ekle
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Controller — antiforgery global filtre ile
+    // POST/PUT/PATCH/DELETE isteklerinde otomatik antiforgery doğrulaması;
+    // GET/HEAD/OPTIONS isteklerinde tetiklenmez
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddControllers(opts =>
+    {
+        opts.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    })
+    .AddJsonOptions(opts =>
+    {
+        opts.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        opts.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Swagger / OpenAPI — yalnızca Development'ta etkin
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(opts =>
+    {
+        opts.SwaggerDoc("v1", new()
+        {
+            Title = "Seramik API",
+            Version = "v1",
+            Description = "Seramik e-ticaret ve randevu platformu API'si"
+        });
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Altyapı servisleri (Phase 1)
+    // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Storage:RootPath zorunlu doğrulama — eksikse uygulama başlamaz
+    // ─────────────────────────────────────────────────────────────────────────
+    var storageRoot = builder.Configuration["Storage:RootPath"];
+    if (string.IsNullOrWhiteSpace(storageRoot))
+    {
+        throw new InvalidOperationException(
+            "'Storage:RootPath' yapılandırması eksik. " +
+            "Şu komutu çalıştırın: " +
+            "dotnet user-secrets set \"Storage:RootPath\" \"C:\\Users\\tunay\\source\\repos\\seramik\\uploads\" " +
+            "--project src/Seramik.Api/Seramik.Api.csproj");
+    }
+
+    try
+    {
+        Directory.CreateDirectory(storageRoot);
+    }
+    catch (Exception ex)
+    {
+        throw new InvalidOperationException(
+            $"Storage dizini oluşturulamadı: '{storageRoot}'. Hata: {ex.Message}");
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    var app = builder.Build();
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Güvenlik başlıkları — tüm API yanıtlarına eklenir (middleware zincirinin başında)
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
+
+    if (app.Environment.IsDevelopment())
+    {
+        // Development: Swagger UI açık, HTTPS yönlendirme yok (proxy uyumluluğu için)
+        app.UseSwagger();
+        app.UseSwaggerUI(opts =>
+        {
+            opts.SwaggerEndpoint("/swagger/v1/swagger.json", "Seramik API v1");
+            opts.RoutePrefix = "swagger";
+        });
+
+        // Veritabanı seed işlemi (Development)
+        await Seramik.Infrastructure.Persistence.Seed.DataSeeder.SeedAsync(app.Services);
+    }
+    else
+    {
+        // Production: HTTPS zorunlu + HSTS
+        app.UseHttpsRedirection();
+        app.UseHsts();
+    }
+
+    // İstek loglama — /health çağrıları Verbose seviyesinde, diğerleri Information
+    app.UseSerilogRequestLogging(opts =>
+    {
+        opts.GetLevel = (ctx, _, ex) =>
+            ex is not null
+                ? Serilog.Events.LogEventLevel.Error
+                : ctx.Request.Path.StartsWithSegments("/health")
+                    ? Serilog.Events.LogEventLevel.Verbose
+                    : Serilog.Events.LogEventLevel.Information;
+
+        opts.EnrichDiagnosticContext = (diag, ctx) =>
+        {
+            diag.Set("RemoteIp", ctx.Connection.RemoteIpAddress?.ToString());
+            diag.Set("Host", ctx.Request.Host.Value);
+            diag.Set("UserAgent", ctx.Request.Headers.UserAgent.ToString());
+        };
+    });
+
+    app.UseCors();
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    // /media — statik dosya sunumu (Phase 2'de yapılandırılacak)
+    // TODO Phase 2: StaticFiles middleware /media yolu için
+    //   Dizin listeleme kapalı, path traversal korumalı
+
+    app.MapControllers();
+
+    // Sağlık kontrolü — detaylı JSON yanıt
+    app.MapHealthChecks("/health", new HealthCheckOptions
+    {
+        ResponseWriter = async (ctx, report) =>
+        {
+            ctx.Response.ContentType = "application/json";
+            var result = JsonSerializer.Serialize(new
+            {
+                status = report.Status.ToString(),
+                timestamp = DateTime.UtcNow,
+                environment = app.Environment.EnvironmentName,
+                checks = report.Entries.Select(e => new
+                {
+                    name = e.Key,
+                    status = e.Value.Status.ToString(),
+                    description = e.Value.Description,
+                    durationMs = Math.Round(e.Value.Duration.TotalMilliseconds, 2)
+                })
+            }, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            });
+            await ctx.Response.WriteAsync(result);
+        }
+    });
+
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Fatal(ex, "Uygulama beklenmedik şekilde sonlandı");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Seramik.Api/Seramik.Api.csproj" />
+    <Project Path="src/Seramik.Application/Seramik.Application.csproj" />
+    <Project Path="src/Seramik.Domain/Seramik.Domain.csproj" />
+    <Project Path="src/Seramik.Infrastructure/Seramik.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Seramik.IntegrationTests/Seramik.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

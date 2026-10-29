@@ -1,0 +1,131 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Seramik.Domain.Modules.Bookings;
+
+namespace Seramik.Infrastructure.Persistence.Configurations;
+
+public class LocationConfiguration : IEntityTypeConfiguration<Location>
+{
+    public void Configure(EntityTypeBuilder<Location> builder)
+    {
+        builder.HasKey(l => l.Id);
+        builder.Property(l => l.Name).HasMaxLength(150).IsRequired();
+        builder.Property(l => l.Address).HasMaxLength(300).IsRequired();
+        builder.Property(l => l.City).HasMaxLength(100).IsRequired();
+    }
+}
+
+public class ServiceConfiguration : IEntityTypeConfiguration<Service>
+{
+    public void Configure(EntityTypeBuilder<Service> builder)
+    {
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.PaymentMode).HasConversion<string>().HasMaxLength(50).IsRequired();
+        builder.Property(s => s.DepositType).HasConversion<string>().HasMaxLength(50);
+        builder.Property(s => s.DepositAmount).HasPrecision(12, 2);
+        builder.Property(s => s.Price).HasPrecision(12, 2);
+        builder.Property(s => s.Currency).HasMaxLength(3).IsRequired();
+
+        builder.HasOne(s => s.Location)
+            .WithMany(l => l.Services)
+            .HasForeignKey(s => s.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasQueryFilter(s => !s.IsDeleted);
+    }
+}
+
+public class ServiceTranslationConfiguration : IEntityTypeConfiguration<ServiceTranslation>
+{
+    public void Configure(EntityTypeBuilder<ServiceTranslation> builder)
+    {
+        builder.HasKey(st => st.Id);
+        builder.Property(st => st.Locale).HasMaxLength(10).IsRequired();
+        builder.Property(st => st.Name).HasMaxLength(200).IsRequired();
+        builder.Property(st => st.MetaTitle).HasMaxLength(300);
+
+        builder.HasOne(st => st.Service)
+            .WithMany(s => s.Translations)
+            .HasForeignKey(st => st.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class AvailabilityRuleConfiguration : IEntityTypeConfiguration<AvailabilityRule>
+{
+    public void Configure(EntityTypeBuilder<AvailabilityRule> builder)
+    {
+        builder.HasKey(ar => ar.Id);
+
+        builder.HasOne(ar => ar.Service)
+            .WithMany(s => s.AvailabilityRules)
+            .HasForeignKey(ar => ar.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class AvailabilityExceptionConfiguration : IEntityTypeConfiguration<AvailabilityException>
+{
+    public void Configure(EntityTypeBuilder<AvailabilityException> builder)
+    {
+        builder.HasKey(ae => ae.Id);
+        builder.Property(ae => ae.Note).HasMaxLength(250);
+
+        builder.HasOne(ae => ae.Service)
+            .WithMany(s => s.AvailabilityExceptions)
+            .HasForeignKey(ae => ae.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class SessionConfiguration : IEntityTypeConfiguration<Session>
+{
+    public void Configure(EntityTypeBuilder<Session> builder)
+    {
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.Version).IsRowVersion();
+
+        // Kontenjan ve zaman CHECK kısıtları
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_session_booked_count_non_negative", "booked_count >= 0");
+            t.HasCheckConstraint("CK_session_booked_count_within_capacity", "booked_count <= capacity");
+            t.HasCheckConstraint("CK_session_starts_before_ends", "starts_at < ends_at");
+        });
+
+        builder.HasIndex(s => new { s.ServiceId, s.StartsAt });
+        builder.HasIndex(s => new { s.StartsAt, s.EndsAt });
+
+        builder.HasOne(s => s.Service)
+            .WithMany(serv => serv.Sessions)
+            .HasForeignKey(s => s.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(s => s.Location)
+            .WithMany(l => l.Sessions)
+            .HasForeignKey(s => s.LocationId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class BookingConfiguration : IEntityTypeConfiguration<Booking>
+{
+    public void Configure(EntityTypeBuilder<Booking> builder)
+    {
+        builder.HasKey(b => b.Id);
+        builder.Property(b => b.GuestEmail).HasMaxLength(256);
+        builder.Property(b => b.GuestName).HasMaxLength(150);
+        builder.Property(b => b.GuestPhone).HasMaxLength(30);
+        builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
+        builder.Property(b => b.Notes).HasMaxLength(500);
+        builder.Property(b => b.CancellationReason).HasMaxLength(500);
+
+        builder.HasIndex(b => new { b.SessionId, b.Status });
+        builder.HasIndex(b => new { b.UserId, b.Status });
+
+        builder.HasOne(b => b.Session)
+            .WithMany(s => s.Bookings)
+            .HasForeignKey(b => b.SessionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

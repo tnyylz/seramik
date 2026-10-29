@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "siteName": "Ceramic Studio",
+    "siteDescription": "Handmade ceramic products, custom orders and workshop experiences."
+  },
+  "home": {
+    "title": "Ceramic Studio",
+    "subtitle": "Handmade ceramic products, bespoke designs and workshop experiences.",
+    "shopLink": "Browse Products",
+    "bookingLink": "Book a Visit"
+  },
+  "nav": {
+    "products": "Products",
+    "gallery": "Gallery",
+    "about": "About",
+    "contact": "Contact",
+    "booking": "Booking",
+    "cart": "Cart",
+    "account": "My Account",
+    "login": "Log In",
+    "logout": "Log Out",
+    "admin": "Admin"
+  },
+  "cart": {
+    "empty": "Your cart is empty",
+    "total": "Total",
+    "checkout": "Proceed to Checkout",
+    "remove": "Remove",
+    "quantity": "Quantity"
+  },
+  "product": {
+    "addToCart": "Add to Cart",
+    "outOfStock": "Out of Stock",
+    "customOrder": "Custom Order",
+    "details": "Product Details",
+    "materials": "Materials",
+    "dimensions": "Dimensions",
+    "careInstructions": "Care Instructions",
+    "relatedProducts": "Related Products"
+  },
+  "booking": {
+    "title": "Book an Appointment",
+    "selectService": "Select a Service",
+    "selectDate": "Select a Date",
+    "selectTime": "Select a Time",
+    "name": "Full Name",
+    "email": "Email",
+    "phone": "Phone",
+    "notes": "Notes (optional)",
+    "confirm": "Confirm Booking",
+    "success": "Your booking is confirmed!",
+    "services": {
+      "workshop": "Workshop Tour",
+      "event": "Event",
+      "storeVisit": "Store Visit"
+    }
+  },
+  "account": {
+    "orders": "My Orders",
+    "favorites": "Favorites",
+    "bookings": "My Bookings",
+    "profile": "Profile",
+    "addresses": "Addresses"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Try Again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "price": "Price",
+    "currency": "₺",
+    "noResults": "No results found",
+    "seeAll": "See All"
+  },
+  "errors": {
+    "notFound": "Page not found",
+    "serverError": "A server error occurred. Please try again.",
+    "unauthorized": "Please log in to access this page.",
+    "forbidden": "You do not have permission to access this page."
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "orders": "Orders",
+    "bookings": "Bookings",
+    "content": "Content",
+    "settings": "Settings"
+  }
+}
