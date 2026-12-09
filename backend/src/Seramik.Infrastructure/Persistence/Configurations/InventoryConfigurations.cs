@@ -18,7 +18,7 @@ public class StockItemConfiguration : IEntityTypeConfiguration<StockItem>
         {
             t.HasCheckConstraint("CK_stock_item_quantity_on_hand_non_negative", "quantity_on_hand >= 0");
             t.HasCheckConstraint("CK_stock_item_quantity_reserved_non_negative", "quantity_reserved >= 0");
-            t.HasCheckConstraint("CK_stock_item_available_stock_non_negative", "quantity_on_hand - quantity_reserved >= 0");
+            t.HasCheckConstraint("CK_stock_item_quantity_reserved_within_on_hand", "quantity_reserved <= quantity_on_hand");
         });
 
         // Ürün/Varyant bazlı tekil stok satırı

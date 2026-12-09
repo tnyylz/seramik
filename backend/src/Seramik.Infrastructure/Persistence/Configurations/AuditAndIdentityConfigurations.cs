@@ -14,7 +14,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(u => u.LastName).HasMaxLength(100);
         builder.Property(u => u.AvatarStorageKey).HasMaxLength(500);
 
-        builder.HasQueryFilter(u => !u.IsDeleted);
+        // Not: ApplicationUser üzerinde global query filter OLMAMALIDIR.
+        // Silinmiş kullanıcının girişi SignInManager/kilitleme ile engellenir.
+        // Admin sipariş/yorum sorgularında anonimleştirilmiş kullanıcı görünür kalmalıdır.
     }
 }
 

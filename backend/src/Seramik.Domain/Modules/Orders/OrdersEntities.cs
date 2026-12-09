@@ -23,6 +23,12 @@ public enum ShipmentStatus
     Returned
 }
 
+public enum OrderItemKind
+{
+    Product,
+    GiftCard
+}
+
 public class Address : BaseEntity, ISoftDelete
 {
     public Guid UserId { get; set; }
@@ -48,6 +54,10 @@ public class Order : BaseEntity, IConcurrentEntity
 
     public string OrderNumber { get; set; } = string.Empty;
     public OrderStatus Status { get; set; } = OrderStatus.PendingPayment;
+
+    // İletişim snapshot alanları (Misafir siparişi için zorunlu)
+    public string ContactEmail { get; set; } = string.Empty;
+    public string ContactPhone { get; set; } = string.Empty;
 
     public decimal Subtotal { get; set; }
     public decimal ShippingCost { get; set; }
@@ -82,10 +92,18 @@ public class OrderItem : BaseEntity
     public Guid OrderId { get; set; }
     public Order Order { get; set; } = null!;
 
-    public Guid ProductId { get; set; }
-    public Guid? ProductVariantId { get; set; }
+    public OrderItemKind ItemKind { get; set; } = OrderItemKind.Product;
 
-    // Ürün bilgileri değişse bile geçmişi koruyan snapshot alanları
+    public Guid? ProductId { get; set; }
+    public Guid? ProductVariantId { get; set; }
+    public Guid? GiftCardId { get; set; }
+
+    // Hediye çeki siparişinde alıcı bilgileri ve mesajı
+    public string? GiftCardRecipientEmail { get; set; }
+    public string? GiftCardRecipientName { get; set; }
+    public string? GiftCardMessage { get; set; }
+
+    // Ürün veya hediye çeki snapshot alanları
     public string ProductNameSnapshot { get; set; } = string.Empty;
     public string? VariantNameSnapshot { get; set; }
     public string? ImageUrlSnapshot { get; set; }

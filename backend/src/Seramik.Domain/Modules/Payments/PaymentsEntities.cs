@@ -13,6 +13,13 @@ public enum PaymentStatus
     Cancelled
 }
 
+public enum RefundStatus
+{
+    Pending,
+    Success,
+    Failed
+}
+
 public class Payment : BaseEntity, IConcurrentEntity
 {
     public Guid? OrderId { get; set; }
@@ -32,6 +39,7 @@ public class Payment : BaseEntity, IConcurrentEntity
     public uint Version { get; set; } // xmin
 
     public ICollection<PaymentEvent> Events { get; set; } = new List<PaymentEvent>();
+    public ICollection<PaymentRefund> Refunds { get; set; } = new List<PaymentRefund>();
 }
 
 public class PaymentEvent : BaseEntity
@@ -44,4 +52,16 @@ public class PaymentEvent : BaseEntity
     public string? RemoteIp { get; set; }
     public DateTimeOffset ReceivedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ProcessedAt { get; set; }
+}
+
+public class PaymentRefund : BaseEntity
+{
+    public Guid PaymentId { get; set; }
+    public Payment Payment { get; set; } = null!;
+
+    public decimal Amount { get; set; }
+    public RefundStatus Status { get; set; } = RefundStatus.Pending;
+    public string? IyzicoRefundReference { get; set; } // UNIQUE
+    public string? Reason { get; set; }
+    public Guid? RequestedByUserId { get; set; }
 }

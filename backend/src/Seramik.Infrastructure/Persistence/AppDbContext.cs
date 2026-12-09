@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Seramik.Application.Common.Interfaces;
@@ -58,6 +59,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     // Payments
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentEvent> PaymentEvents => Set<PaymentEvent>();
+    public DbSet<PaymentRefund> PaymentRefunds => Set<PaymentRefund>();
 
     // CustomOrders
     public DbSet<CustomOrderRequest> CustomOrderRequests => Set<CustomOrderRequest>();
@@ -115,6 +117,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
 
         // Tüm entity konfigürasyonlarını yükle
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Identity tablolarını snake_case ile yeniden adlandır
+        builder.Entity<ApplicationUser>(b => b.ToTable("users"));
+        builder.Entity<ApplicationRole>(b => b.ToTable("roles"));
+        builder.Entity<IdentityUserRole<Guid>>(b => b.ToTable("user_roles"));
+        builder.Entity<IdentityUserClaim<Guid>>(b => b.ToTable("user_claims"));
+        builder.Entity<IdentityUserLogin<Guid>>(b => b.ToTable("user_logins"));
+        builder.Entity<IdentityRoleClaim<Guid>>(b => b.ToTable("role_claims"));
+        builder.Entity<IdentityUserToken<Guid>>(b => b.ToTable("user_tokens"));
 
         // Cascade delete'leri engelle (CartItem hariç tutuldu)
         foreach (var relationship in builder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

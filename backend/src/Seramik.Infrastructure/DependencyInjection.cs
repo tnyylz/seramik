@@ -6,6 +6,7 @@ using Seramik.Application.Common.Interfaces;
 using Seramik.Infrastructure.Caching;
 using Seramik.Infrastructure.Identity;
 using Seramik.Infrastructure.Persistence;
+using Seramik.Infrastructure.Storage;
 
 namespace Seramik.Infrastructure;
 
@@ -40,9 +41,10 @@ public static class DependencyInjection
         .AddEntityFrameworkStores<AppDbContext>()
         .AddDefaultTokenProviders();
 
-        // Caching
+        // Caching & Storage
         services.AddMemoryCache();
         services.AddSingleton<ICacheService, MemoryCacheService>();
+        services.AddScoped<IImageStorage, LocalImageStorage>();
 
         return services;
     }

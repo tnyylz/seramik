@@ -29,18 +29,25 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
             httpContext.Request.Path.Value,
             httpContext.Request.Method);
 
+        var (statusCode, title, detail) = exception switch
+        {
+            KeyNotFoundException => (StatusCodes.Status404NotFound, "Kayıt bulunamadı", exception.Message),
+            InvalidOperationException => (StatusCodes.Status400BadRequest, "Geçersiz işlem", exception.Message),
+            _ => (StatusCodes.Status500InternalServerError, "Sunucu hatası", "İsteğiniz işlenirken beklenmedik bir hata oluştu. Lütfen tekrar deneyin.")
+        };
+
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "Sunucu hatası",
-            Detail = "İsteğiniz işlenirken beklenmedik bir hata oluştu. Lütfen tekrar deneyin.",
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
             Extensions =
             {
                 ["traceId"] = httpContext.TraceIdentifier
             }
         };
 
-        httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
         return true;
     }

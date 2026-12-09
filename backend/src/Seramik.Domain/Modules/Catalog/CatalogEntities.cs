@@ -98,6 +98,8 @@ public class ProductImage : BaseEntity
     public ProductVariant? ProductVariant { get; set; }
 
     public string StorageKey { get; set; } = string.Empty;
+    public int Width { get; set; }
+    public int Height { get; set; }
     public string? AltTextTr { get; set; }
     public string? AltTextEn { get; set; }
     public int SortOrder { get; set; }

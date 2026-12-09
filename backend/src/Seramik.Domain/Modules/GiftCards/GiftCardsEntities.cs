@@ -2,6 +2,15 @@ using Seramik.Domain.Common;
 
 namespace Seramik.Domain.Modules.GiftCards;
 
+public enum GiftCardStatus
+{
+    PendingActivation,
+    Active,
+    Redeemed,
+    Expired,
+    Cancelled
+}
+
 public enum GiftCardTransactionType
 {
     Credit,
@@ -17,16 +26,23 @@ public enum DiscountType
 public class GiftCard : BaseEntity, IConcurrentEntity
 {
     public Guid? IssuedToUserId { get; set; }
+    public Guid? OrderId { get; set; } // Hediye çeki siparişle satın alındıysa
 
     public string CodeHash { get; set; } = string.Empty;
     public string LastFourChars { get; set; } = string.Empty;
+    public short HmacKeyVersion { get; set; } = 1; // Anahtar yedekleme / rotation sürümü
 
     public decimal InitialBalance { get; set; }
     public decimal CurrentBalance { get; set; }
     public string Currency { get; set; } = "TRY";
 
+    public GiftCardStatus Status { get; set; } = GiftCardStatus.PendingActivation;
     public bool IsActive { get; set; } = true;
     public DateTimeOffset? ExpiresAt { get; set; }
+
+    public string? RecipientEmail { get; set; }
+    public string? RecipientName { get; set; }
+    public string? Message { get; set; }
 
     public uint Version { get; set; } // xmin
 

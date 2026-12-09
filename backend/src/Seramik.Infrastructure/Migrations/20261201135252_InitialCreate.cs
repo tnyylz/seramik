@@ -41,52 +41,6 @@ namespace Seramik.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "AspNetRoles",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    normalized_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    concurrency_stamp = table.Column<string>(type: "text", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_roles", x => x.id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AspNetUsers",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false),
-                    first_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    last_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    birth_date = table.Column<DateOnly>(type: "date", nullable: true),
-                    avatar_storage_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    is_deleted = table.Column<bool>(type: "boolean", nullable: false),
-                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    normalized_user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    normalized_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    email_confirmed = table.Column<bool>(type: "boolean", nullable: false),
-                    password_hash = table.Column<string>(type: "text", nullable: true),
-                    security_stamp = table.Column<string>(type: "text", nullable: true),
-                    concurrency_stamp = table.Column<string>(type: "text", nullable: true),
-                    phone_number = table.Column<string>(type: "text", nullable: true),
-                    phone_number_confirmed = table.Column<bool>(type: "boolean", nullable: false),
-                    two_factor_enabled = table.Column<bool>(type: "boolean", nullable: false),
-                    lockout_end = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    lockout_enabled = table.Column<bool>(type: "boolean", nullable: false),
-                    access_failed_count = table.Column<int>(type: "integer", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_users", x => x.id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "audit_logs",
                 columns: table => new
                 {
@@ -233,6 +187,7 @@ namespace Seramik.Infrastructure.Migrations
                     description = table.Column<string>(type: "text", nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     linked_order_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
@@ -256,12 +211,17 @@ namespace Seramik.Infrastructure.Migrations
                     valid_from = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     valid_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     is_active = table.Column<bool>(type: "boolean", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_discount_codes", x => x.id);
+                    table.CheckConstraint("CK_discount_code_dates", "valid_until IS NULL OR valid_from IS NULL OR valid_from < valid_until");
+                    table.CheckConstraint("CK_discount_code_usage_count_non_negative", "usage_count >= 0");
+                    table.CheckConstraint("CK_discount_code_usage_within_limit", "max_usage_count IS NULL OR usage_count <= max_usage_count");
+                    table.CheckConstraint("CK_discount_code_value_positive", "value > 0");
                 });
 
             migrationBuilder.CreateTable(
@@ -273,6 +233,7 @@ namespace Seramik.Infrastructure.Migrations
                     subject = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
                     html_body = table.Column<string>(type: "text", nullable: false),
                     plain_text_body = table.Column<string>(type: "text", nullable: true),
+                    sensitive_payload_protected = table.Column<string>(type: "text", nullable: true),
                     locale = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     attempts = table.Column<int>(type: "integer", nullable: false),
@@ -326,13 +287,19 @@ namespace Seramik.Infrastructure.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     issued_to_user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    order_id = table.Column<Guid>(type: "uuid", nullable: true),
                     code_hash = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
                     last_four_chars = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false),
+                    hmac_key_version = table.Column<short>(type: "smallint", nullable: false, defaultValue: (short)1),
                     initial_balance = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
                     current_balance = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
                     currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
+                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     is_active = table.Column<bool>(type: "boolean", nullable: false),
                     expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    recipient_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    recipient_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
+                    message = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -340,6 +307,9 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_gift_cards", x => x.id);
+                    table.CheckConstraint("CK_gift_card_current_balance_non_negative", "current_balance >= 0");
+                    table.CheckConstraint("CK_gift_card_current_balance_within_initial", "current_balance <= initial_balance");
+                    table.CheckConstraint("CK_gift_card_initial_balance_positive", "initial_balance > 0");
                 });
 
             migrationBuilder.CreateTable(
@@ -368,6 +338,8 @@ namespace Seramik.Infrastructure.Migrations
                     custom_order_request_id = table.Column<Guid>(type: "uuid", nullable: true),
                     order_number = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    contact_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    contact_phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     subtotal = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
                     shipping_cost = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
                     discount_amount = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
@@ -392,6 +364,11 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_orders", x => x.id);
+                    table.CheckConstraint("CK_order_discount_amount_non_negative", "discount_amount >= 0");
+                    table.CheckConstraint("CK_order_gift_card_amount_non_negative", "gift_card_amount >= 0");
+                    table.CheckConstraint("CK_order_shipping_cost_non_negative", "shipping_cost >= 0");
+                    table.CheckConstraint("CK_order_subtotal_non_negative", "subtotal >= 0");
+                    table.CheckConstraint("CK_order_total_amount_non_negative", "total_amount >= 0");
                 });
 
             migrationBuilder.CreateTable(
@@ -434,29 +411,22 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_payments", x => x.id);
+                    table.CheckConstraint("CK_payment_amount_positive", "amount > 0");
+                    table.CheckConstraint("CK_payment_order_xor_booking", "num_nonnulls(order_id, booking_id) = 1");
                 });
 
             migrationBuilder.CreateTable(
-                name: "reviews",
+                name: "roles",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    product_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    order_item_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    rating = table.Column<int>(type: "integer", nullable: false),
-                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                    body = table.Column<string>(type: "text", nullable: false),
-                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    reviewed_by_admin_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    reviewed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    is_deleted = table.Column<bool>(type: "boolean", nullable: false),
-                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                    name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    normalized_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    concurrency_stamp = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_reviews", x => x.id);
+                    table.PrimaryKey("pk_roles", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -492,9 +462,9 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_stock_items", x => x.id);
-                    table.CheckConstraint("CK_stock_item_available_stock_non_negative", "quantity_on_hand - quantity_reserved >= 0");
                     table.CheckConstraint("CK_stock_item_quantity_on_hand_non_negative", "quantity_on_hand >= 0");
                     table.CheckConstraint("CK_stock_item_quantity_reserved_non_negative", "quantity_reserved >= 0");
+                    table.CheckConstraint("CK_stock_item_quantity_reserved_within_on_hand", "quantity_reserved <= quantity_on_hand");
                 });
 
             migrationBuilder.CreateTable(
@@ -513,109 +483,34 @@ namespace Seramik.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "AspNetRoleClaims",
+                name: "users",
                 columns: table => new
                 {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    role_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    claim_type = table.Column<string>(type: "text", nullable: true),
-                    claim_value = table.Column<string>(type: "text", nullable: true)
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    first_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    last_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    avatar_storage_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    is_deleted = table.Column<bool>(type: "boolean", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    normalized_user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    normalized_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    email_confirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    password_hash = table.Column<string>(type: "text", nullable: true),
+                    security_stamp = table.Column<string>(type: "text", nullable: true),
+                    concurrency_stamp = table.Column<string>(type: "text", nullable: true),
+                    phone_number = table.Column<string>(type: "text", nullable: true),
+                    phone_number_confirmed = table.Column<bool>(type: "boolean", nullable: false),
+                    two_factor_enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    lockout_end = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    lockout_enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    access_failed_count = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_asp_net_role_claims", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_asp_net_role_claims_asp_net_roles_role_id",
-                        column: x => x.role_id,
-                        principalTable: "AspNetRoles",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AspNetUserClaims",
-                columns: table => new
-                {
-                    id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    claim_type = table.Column<string>(type: "text", nullable: true),
-                    claim_value = table.Column<string>(type: "text", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_user_claims", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_asp_net_user_claims_asp_net_users_user_id",
-                        column: x => x.user_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AspNetUserLogins",
-                columns: table => new
-                {
-                    login_provider = table.Column<string>(type: "text", nullable: false),
-                    provider_key = table.Column<string>(type: "text", nullable: false),
-                    provider_display_name = table.Column<string>(type: "text", nullable: true),
-                    user_id = table.Column<Guid>(type: "uuid", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_user_logins", x => new { x.login_provider, x.provider_key });
-                    table.ForeignKey(
-                        name: "fk_asp_net_user_logins_asp_net_users_user_id",
-                        column: x => x.user_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AspNetUserRoles",
-                columns: table => new
-                {
-                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    role_id = table.Column<Guid>(type: "uuid", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_user_roles", x => new { x.user_id, x.role_id });
-                    table.ForeignKey(
-                        name: "fk_asp_net_user_roles_asp_net_roles_role_id",
-                        column: x => x.role_id,
-                        principalTable: "AspNetRoles",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "fk_asp_net_user_roles_asp_net_users_user_id",
-                        column: x => x.user_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "AspNetUserTokens",
-                columns: table => new
-                {
-                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    login_provider = table.Column<string>(type: "text", nullable: false),
-                    name = table.Column<string>(type: "text", nullable: false),
-                    value = table.Column<string>(type: "text", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_asp_net_user_tokens", x => new { x.user_id, x.login_provider, x.name });
-                    table.ForeignKey(
-                        name: "fk_asp_net_user_tokens_asp_net_users_user_id",
-                        column: x => x.user_id,
-                        principalTable: "AspNetUsers",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
+                    table.PrimaryKey("pk_users", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -662,6 +557,8 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_cart_items", x => x.id);
+                    table.CheckConstraint("CK_cart_item_quantity_positive", "quantity > 0");
+                    table.CheckConstraint("CK_cart_item_unit_price_non_negative", "unit_price_snapshot >= 0");
                     table.ForeignKey(
                         name: "fk_cart_items_carts_cart_id",
                         column: x => x.cart_id,
@@ -716,6 +613,8 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_products", x => x.id);
+                    table.CheckConstraint("CK_product_base_price_non_negative", "base_price >= 0");
+                    table.CheckConstraint("CK_product_production_days_positive", "estimated_production_days IS NULL OR estimated_production_days > 0");
                     table.ForeignKey(
                         name: "fk_products_categories_category_id",
                         column: x => x.category_id,
@@ -783,12 +682,14 @@ namespace Seramik.Infrastructure.Migrations
                     valid_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     note = table.Column<string>(type: "text", nullable: true),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_custom_order_quotes", x => x.id);
+                    table.CheckConstraint("CK_custom_order_quote_amount_positive", "amount > 0");
                     table.ForeignKey(
                         name: "fk_custom_order_quotes_custom_order_requests_custom_order_requ",
                         column: x => x.custom_order_request_id,
@@ -836,6 +737,7 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_discount_redemptions", x => x.id);
+                    table.CheckConstraint("CK_discount_redemption_amount_positive", "discount_amount > 0");
                     table.ForeignKey(
                         name: "fk_discount_redemptions_discount_codes_discount_code_id",
                         column: x => x.discount_code_id,
@@ -883,6 +785,8 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_gift_card_transactions", x => x.id);
+                    table.CheckConstraint("CK_gift_card_transaction_amount_positive", "amount > 0");
+                    table.CheckConstraint("CK_gift_card_transaction_balance_after_non_negative", "balance_after >= 0");
                     table.ForeignKey(
                         name: "fk_gift_card_transactions_gift_cards_gift_card_id",
                         column: x => x.gift_card_id,
@@ -896,7 +800,7 @@ namespace Seramik.Infrastructure.Migrations
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    location_id = table.Column<Guid>(type: "uuid", nullable: true),
                     payment_mode = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     deposit_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     deposit_amount = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: true),
@@ -915,6 +819,11 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_services", x => x.id);
+                    table.CheckConstraint("CK_service_cancellation_hours_non_negative", "cancellation_hours >= 0");
+                    table.CheckConstraint("CK_service_default_capacity_positive", "default_capacity > 0");
+                    table.CheckConstraint("CK_service_deposit_amount_non_negative", "deposit_amount IS NULL OR deposit_amount >= 0");
+                    table.CheckConstraint("CK_service_duration_positive", "duration_minutes > 0");
+                    table.CheckConstraint("CK_service_price_non_negative", "price >= 0");
                     table.ForeignKey(
                         name: "fk_services_locations_location_id",
                         column: x => x.location_id,
@@ -929,8 +838,13 @@ namespace Seramik.Infrastructure.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     order_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    product_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    item_kind = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    product_id = table.Column<Guid>(type: "uuid", nullable: true),
                     product_variant_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    gift_card_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    gift_card_recipient_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    gift_card_recipient_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
+                    gift_card_message = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     product_name_snapshot = table.Column<string>(type: "character varying(250)", maxLength: 250, nullable: false),
                     variant_name_snapshot = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     image_url_snapshot = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
@@ -944,6 +858,9 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_order_items", x => x.id);
+                    table.CheckConstraint("CK_order_item_quantity_positive", "quantity > 0");
+                    table.CheckConstraint("CK_order_item_total_price_non_negative", "total_price >= 0");
+                    table.CheckConstraint("CK_order_item_unit_price_non_negative", "unit_price_snapshot >= 0");
                     table.ForeignKey(
                         name: "fk_order_items_orders_order_id",
                         column: x => x.order_id,
@@ -1053,24 +970,48 @@ namespace Seramik.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "review_images",
+                name: "payment_refunds",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
-                    review_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    storage_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    alt_text = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    payment_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    amount = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
+                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    iyzico_refund_reference = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    requested_by_user_id = table.Column<Guid>(type: "uuid", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("pk_review_images", x => x.id);
+                    table.PrimaryKey("pk_payment_refunds", x => x.id);
+                    table.CheckConstraint("CK_payment_refund_amount_positive", "amount > 0");
                     table.ForeignKey(
-                        name: "fk_review_images_reviews_review_id",
-                        column: x => x.review_id,
-                        principalTable: "reviews",
+                        name: "fk_payment_refunds_payments_payment_id",
+                        column: x => x.payment_id,
+                        principalTable: "payments",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "role_claims",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    role_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    claim_type = table.Column<string>(type: "text", nullable: true),
+                    claim_value = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_role_claims", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_role_claims_roles_role_id",
+                        column: x => x.role_id,
+                        principalTable: "roles",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -1093,6 +1034,7 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_stock_movements", x => x.id);
+                    table.CheckConstraint("CK_stock_movement_quantity_non_zero", "quantity <> 0");
                     table.ForeignKey(
                         name: "fk_stock_movements_stock_items_stock_item_id",
                         column: x => x.stock_item_id,
@@ -1110,18 +1052,106 @@ namespace Seramik.Infrastructure.Migrations
                     cart_id = table.Column<Guid>(type: "uuid", nullable: true),
                     order_id = table.Column<Guid>(type: "uuid", nullable: true),
                     quantity = table.Column<int>(type: "integer", nullable: false),
+                    is_exclusive = table.Column<bool>(type: "boolean", nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_stock_reservations", x => x.id);
+                    table.CheckConstraint("CK_stock_reservation_quantity_positive", "quantity > 0");
                     table.ForeignKey(
                         name: "fk_stock_reservations_stock_items_stock_item_id",
                         column: x => x.stock_item_id,
                         principalTable: "stock_items",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_claims",
+                columns: table => new
+                {
+                    id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    claim_type = table.Column<string>(type: "text", nullable: true),
+                    claim_value = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_claims", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_user_claims_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_logins",
+                columns: table => new
+                {
+                    login_provider = table.Column<string>(type: "text", nullable: false),
+                    provider_key = table.Column<string>(type: "text", nullable: false),
+                    provider_display_name = table.Column<string>(type: "text", nullable: true),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_logins", x => new { x.login_provider, x.provider_key });
+                    table.ForeignKey(
+                        name: "fk_user_logins_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_roles",
+                columns: table => new
+                {
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    role_id = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_roles", x => new { x.user_id, x.role_id });
+                    table.ForeignKey(
+                        name: "fk_user_roles_roles_role_id",
+                        column: x => x.role_id,
+                        principalTable: "roles",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_user_roles_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "user_tokens",
+                columns: table => new
+                {
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    login_provider = table.Column<string>(type: "text", nullable: false),
+                    name = table.Column<string>(type: "text", nullable: false),
+                    value = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_user_tokens", x => new { x.user_id, x.login_provider, x.name });
+                    table.ForeignKey(
+                        name: "fk_user_tokens_users_user_id",
+                        column: x => x.user_id,
+                        principalTable: "users",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -1220,6 +1250,7 @@ namespace Seramik.Infrastructure.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_product_variants", x => x.id);
+                    table.CheckConstraint("CK_product_variant_price_non_negative", "price >= 0");
                     table.ForeignKey(
                         name: "fk_product_variants_products_product_id",
                         column: x => x.product_id,
@@ -1307,7 +1338,7 @@ namespace Seramik.Infrastructure.Migrations
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false),
                     service_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    location_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    location_id = table.Column<Guid>(type: "uuid", nullable: true),
                     starts_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     ends_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     capacity = table.Column<int>(type: "integer", nullable: false),
@@ -1322,6 +1353,7 @@ namespace Seramik.Infrastructure.Migrations
                     table.PrimaryKey("pk_sessions", x => x.id);
                     table.CheckConstraint("CK_session_booked_count_non_negative", "booked_count >= 0");
                     table.CheckConstraint("CK_session_booked_count_within_capacity", "booked_count <= capacity");
+                    table.CheckConstraint("CK_session_capacity_positive", "capacity > 0");
                     table.CheckConstraint("CK_session_starts_before_ends", "starts_at < ends_at");
                     table.ForeignKey(
                         name: "fk_sessions_locations_location_id",
@@ -1333,6 +1365,38 @@ namespace Seramik.Infrastructure.Migrations
                         name: "fk_sessions_services_service_id",
                         column: x => x.service_id,
                         principalTable: "services",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "reviews",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    product_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    order_item_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    rating = table.Column<int>(type: "integer", nullable: false),
+                    title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    body = table.Column<string>(type: "text", nullable: false),
+                    display_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    approved_by_user_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    approved_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    rejection_reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    is_deleted = table.Column<bool>(type: "boolean", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_reviews", x => x.id);
+                    table.CheckConstraint("CK_review_rating_range", "rating >= 1 AND rating <= 5");
+                    table.ForeignKey(
+                        name: "fk_reviews_order_items_order_item_id",
+                        column: x => x.order_item_id,
+                        principalTable: "order_items",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -1377,21 +1441,30 @@ namespace Seramik.Infrastructure.Migrations
                     session_id = table.Column<Guid>(type: "uuid", nullable: false),
                     user_id = table.Column<Guid>(type: "uuid", nullable: true),
                     payment_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    guest_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    guest_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
-                    guest_phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
+                    contact_name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    contact_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    contact_phone = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    price_snapshot = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: false),
+                    deposit_amount_snapshot = table.Column<decimal>(type: "numeric(12,2)", precision: 12, scale: 2, nullable: true),
+                    currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
+                    payment_mode_snapshot = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     party_size = table.Column<int>(type: "integer", nullable: false),
                     status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     deposit_paid = table.Column<bool>(type: "boolean", nullable: false),
                     notes = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     cancelled_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     cancellation_reason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_bookings", x => x.id);
+                    table.CheckConstraint("CK_booking_deposit_snapshot_non_negative", "deposit_amount_snapshot IS NULL OR deposit_amount_snapshot >= 0");
+                    table.CheckConstraint("CK_booking_party_size_positive", "party_size > 0");
+                    table.CheckConstraint("CK_booking_price_snapshot_non_negative", "price_snapshot >= 0");
                     table.ForeignKey(
                         name: "fk_bookings_sessions_session_id",
                         column: x => x.session_id,
@@ -1400,47 +1473,33 @@ namespace Seramik.Infrastructure.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "review_images",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    review_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    storage_key = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    alt_text = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    sort_order = table.Column<int>(type: "integer", nullable: false),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_review_images", x => x.id);
+                    table.ForeignKey(
+                        name: "fk_review_images_reviews_review_id",
+                        column: x => x.review_id,
+                        principalTable: "reviews",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "ix_addresses_user_id",
                 table: "addresses",
                 column: "user_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_asp_net_role_claims_role_id",
-                table: "AspNetRoleClaims",
-                column: "role_id");
-
-            migrationBuilder.CreateIndex(
-                name: "RoleNameIndex",
-                table: "AspNetRoles",
-                column: "normalized_name",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "ix_asp_net_user_claims_user_id",
-                table: "AspNetUserClaims",
-                column: "user_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_asp_net_user_logins_user_id",
-                table: "AspNetUserLogins",
-                column: "user_id");
-
-            migrationBuilder.CreateIndex(
-                name: "ix_asp_net_user_roles_role_id",
-                table: "AspNetUserRoles",
-                column: "role_id");
-
-            migrationBuilder.CreateIndex(
-                name: "EmailIndex",
-                table: "AspNetUsers",
-                column: "normalized_email");
-
-            migrationBuilder.CreateIndex(
-                name: "UserNameIndex",
-                table: "AspNetUsers",
-                column: "normalized_user_name",
-                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "ix_audit_logs_actor_id",
@@ -1501,6 +1560,12 @@ namespace Seramik.Infrastructure.Migrations
                 name: "ix_blog_posts_is_published_published_at",
                 table: "blog_posts",
                 columns: new[] { "is_published", "published_at" });
+
+            migrationBuilder.CreateIndex(
+                name: "ix_bookings_expires_at",
+                table: "bookings",
+                column: "expires_at",
+                filter: "status = 'PendingPayment'");
 
             migrationBuilder.CreateIndex(
                 name: "ix_bookings_session_id_status",
@@ -1649,6 +1714,11 @@ namespace Seramik.Infrastructure.Migrations
                 column: "issued_to_user_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_gift_cards_order_id",
+                table: "gift_cards",
+                column: "order_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_order_items_order_id",
                 table: "order_items",
                 column: "order_id");
@@ -1693,6 +1763,18 @@ namespace Seramik.Infrastructure.Migrations
             migrationBuilder.CreateIndex(
                 name: "ix_payment_events_payment_id",
                 table: "payment_events",
+                column: "payment_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_payment_refunds_iyzico_refund_reference",
+                table: "payment_refunds",
+                column: "iyzico_refund_reference",
+                unique: true,
+                filter: "iyzico_refund_reference IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_payment_refunds_payment_id",
+                table: "payment_refunds",
                 column: "payment_id");
 
             migrationBuilder.CreateIndex(
@@ -1776,6 +1858,11 @@ namespace Seramik.Infrastructure.Migrations
                 column: "review_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_reviews_order_item_id",
+                table: "reviews",
+                column: "order_item_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_reviews_product_id_status",
                 table: "reviews",
                 columns: new[] { "product_id", "status" });
@@ -1784,6 +1871,17 @@ namespace Seramik.Infrastructure.Migrations
                 name: "ix_reviews_user_id_product_id",
                 table: "reviews",
                 columns: new[] { "user_id", "product_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ix_role_claims_role_id",
+                table: "role_claims",
+                column: "role_id");
+
+            migrationBuilder.CreateIndex(
+                name: "RoleNameIndex",
+                table: "roles",
+                column: "normalized_name",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -1847,14 +1945,16 @@ namespace Seramik.Infrastructure.Migrations
                 column: "cart_id");
 
             migrationBuilder.CreateIndex(
+                name: "ix_stock_reservations_exclusive",
+                table: "stock_reservations",
+                column: "stock_item_id",
+                unique: true,
+                filter: "status = 'Active' AND is_exclusive = true");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_stock_reservations_status_expires_at",
                 table: "stock_reservations",
                 columns: new[] { "status", "expires_at" });
-
-            migrationBuilder.CreateIndex(
-                name: "ix_stock_reservations_stock_item_id",
-                table: "stock_reservations",
-                column: "stock_item_id");
 
             migrationBuilder.CreateIndex(
                 name: "ix_tags_name",
@@ -1868,33 +1968,55 @@ namespace Seramik.Infrastructure.Migrations
                 column: "slug",
                 unique: true);
 
-            // Randevu çakışma önleme: btree_gist ile exclusion constraint (tstzrange)
-            migrationBuilder.Sql(
-                "ALTER TABLE sessions ADD CONSTRAINT session_no_overlap EXCLUDE USING gist (service_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&);");
+            migrationBuilder.CreateIndex(
+                name: "ix_user_claims_user_id",
+                table: "user_claims",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_logins_user_id",
+                table: "user_logins",
+                column: "user_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_user_roles_role_id",
+                table: "user_roles",
+                column: "role_id");
+
+            migrationBuilder.CreateIndex(
+                name: "EmailIndex",
+                table: "users",
+                column: "normalized_email");
+
+            migrationBuilder.CreateIndex(
+                name: "UserNameIndex",
+                table: "users",
+                column: "normalized_user_name",
+                unique: true);
+
+            // Exclusion constraint: Mekan bazinda cakisan saat araliklarini engeller
+            migrationBuilder.Sql(@"
+                ALTER TABLE sessions ADD CONSTRAINT session_no_overlap 
+                EXCLUDE USING gist (
+                    location_id WITH =,
+                    tstzrange(starts_at, ends_at, '[)') WITH &&
+                ) WHERE (is_active = true AND location_id IS NOT NULL);
+            ");
+
+            // DiscountCode: upper(code) uzerinde tekillik indeksi
+            migrationBuilder.Sql(@"
+                CREATE UNIQUE INDEX ix_discount_codes_code_upper 
+                ON discount_codes (upper(code));
+            ");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(
-                "ALTER TABLE sessions DROP CONSTRAINT IF EXISTS session_no_overlap;");
+            migrationBuilder.Sql("DROP INDEX IF EXISTS ix_discount_codes_code_upper;");
+            migrationBuilder.Sql("ALTER TABLE sessions DROP CONSTRAINT IF EXISTS session_no_overlap;");
             migrationBuilder.DropTable(
                 name: "addresses");
-
-            migrationBuilder.DropTable(
-                name: "AspNetRoleClaims");
-
-            migrationBuilder.DropTable(
-                name: "AspNetUserClaims");
-
-            migrationBuilder.DropTable(
-                name: "AspNetUserLogins");
-
-            migrationBuilder.DropTable(
-                name: "AspNetUserRoles");
-
-            migrationBuilder.DropTable(
-                name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
                 name: "audit_logs");
@@ -1954,9 +2076,6 @@ namespace Seramik.Infrastructure.Migrations
                 name: "gift_card_transactions");
 
             migrationBuilder.DropTable(
-                name: "order_items");
-
-            migrationBuilder.DropTable(
                 name: "order_status_histories");
 
             migrationBuilder.DropTable(
@@ -1964,6 +2083,9 @@ namespace Seramik.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "payment_events");
+
+            migrationBuilder.DropTable(
+                name: "payment_refunds");
 
             migrationBuilder.DropTable(
                 name: "product_images");
@@ -1976,6 +2098,9 @@ namespace Seramik.Infrastructure.Migrations
 
             migrationBuilder.DropTable(
                 name: "review_images");
+
+            migrationBuilder.DropTable(
+                name: "role_claims");
 
             migrationBuilder.DropTable(
                 name: "service_translations");
@@ -1993,10 +2118,16 @@ namespace Seramik.Infrastructure.Migrations
                 name: "stock_reservations");
 
             migrationBuilder.DropTable(
-                name: "AspNetRoles");
+                name: "user_claims");
 
             migrationBuilder.DropTable(
-                name: "AspNetUsers");
+                name: "user_logins");
+
+            migrationBuilder.DropTable(
+                name: "user_roles");
+
+            migrationBuilder.DropTable(
+                name: "user_tokens");
 
             migrationBuilder.DropTable(
                 name: "blog_posts");
@@ -2038,10 +2169,13 @@ namespace Seramik.Infrastructure.Migrations
                 name: "reviews");
 
             migrationBuilder.DropTable(
-                name: "orders");
+                name: "stock_items");
 
             migrationBuilder.DropTable(
-                name: "stock_items");
+                name: "roles");
+
+            migrationBuilder.DropTable(
+                name: "users");
 
             migrationBuilder.DropTable(
                 name: "services");
@@ -2050,10 +2184,16 @@ namespace Seramik.Infrastructure.Migrations
                 name: "products");
 
             migrationBuilder.DropTable(
+                name: "order_items");
+
+            migrationBuilder.DropTable(
                 name: "locations");
 
             migrationBuilder.DropTable(
                 name: "categories");
+
+            migrationBuilder.DropTable(
+                name: "orders");
         }
     }
 }

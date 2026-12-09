@@ -51,6 +51,7 @@ public interface IAppDbContext
     // Payments
     DbSet<Payment> Payments { get; }
     DbSet<PaymentEvent> PaymentEvents { get; }
+    DbSet<PaymentRefund> PaymentRefunds { get; }
 
     // CustomOrders
     DbSet<CustomOrderRequest> CustomOrderRequests { get; }

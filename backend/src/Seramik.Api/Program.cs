@@ -1,9 +1,11 @@
 using Serilog;
+using Seramik.Api.Filters;
 using Seramik.Api.Infrastructure;
 using Seramik.Api.Middleware;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Seramik.Application;
 using Seramik.Infrastructure;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -107,6 +109,7 @@ try
     builder.Services.AddControllers(opts =>
     {
         opts.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+        opts.Filters.Add<FluentValidationFilter>();
     })
     .AddJsonOptions(opts =>
     {
@@ -131,8 +134,9 @@ try
     });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Altyapı servisleri (Phase 1)
+    // Uygulama ve Altyapı servisleri
     // ─────────────────────────────────────────────────────────────────────────
+    builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -210,9 +214,20 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
 
-    // /media — statik dosya sunumu (Phase 2'de yapılandırılacak)
-    // TODO Phase 2: StaticFiles middleware /media yolu için
-    //   Dizin listeleme kapalı, path traversal korumalı
+    // /media — statik dosya sunumu (yalnızca üretilen WebP varyantları, orijinaller servis edilmez)
+    var mediaRoot = Path.GetFullPath(Path.Combine(storageRoot, "media"));
+    Directory.CreateDirectory(mediaRoot);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(mediaRoot),
+        RequestPath = "/media",
+        ServeUnknownFileTypes = false,
+        OnPrepareResponse = ctx =>
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            ctx.Context.Response.Headers.XContentTypeOptions = "nosniff";
+        }
+    });
 
     app.MapControllers();
 

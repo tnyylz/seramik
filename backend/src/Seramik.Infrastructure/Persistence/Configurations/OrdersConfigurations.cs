@@ -32,6 +32,8 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Version).IsRowVersion();
 
         builder.Property(o => o.OrderNumber).HasMaxLength(50).IsRequired();
+        builder.Property(o => o.ContactEmail).HasMaxLength(256).IsRequired();
+        builder.Property(o => o.ContactPhone).HasMaxLength(30).IsRequired();
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
 
         builder.Property(o => o.Subtotal).HasPrecision(12, 2);
@@ -74,6 +76,10 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
     public void Configure(EntityTypeBuilder<OrderItem> builder)
     {
         builder.HasKey(oi => oi.Id);
+        builder.Property(oi => oi.ItemKind).HasConversion<string>().HasMaxLength(50).IsRequired();
+        builder.Property(oi => oi.GiftCardRecipientEmail).HasMaxLength(256);
+        builder.Property(oi => oi.GiftCardRecipientName).HasMaxLength(150);
+        builder.Property(oi => oi.GiftCardMessage).HasMaxLength(500);
         builder.Property(oi => oi.ProductNameSnapshot).HasMaxLength(250).IsRequired();
         builder.Property(oi => oi.VariantNameSnapshot).HasMaxLength(200);
         builder.Property(oi => oi.ImageUrlSnapshot).HasMaxLength(500);

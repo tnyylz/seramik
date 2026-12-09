@@ -13,6 +13,12 @@ public class GiftCardConfiguration : IEntityTypeConfiguration<GiftCard>
 
         builder.Property(gc => gc.CodeHash).HasMaxLength(128).IsRequired();
         builder.Property(gc => gc.LastFourChars).HasMaxLength(4).IsRequired();
+        builder.Property(gc => gc.HmacKeyVersion).HasDefaultValue((short)1).IsRequired();
+        builder.Property(gc => gc.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
+        builder.Property(gc => gc.RecipientEmail).HasMaxLength(256);
+        builder.Property(gc => gc.RecipientName).HasMaxLength(150);
+        builder.Property(gc => gc.Message).HasMaxLength(500);
+
         builder.Property(gc => gc.InitialBalance).HasPrecision(12, 2);
         builder.Property(gc => gc.CurrentBalance).HasPrecision(12, 2);
         builder.Property(gc => gc.Currency).HasMaxLength(3).IsRequired();
@@ -26,6 +32,7 @@ public class GiftCardConfiguration : IEntityTypeConfiguration<GiftCard>
 
         builder.HasIndex(gc => gc.CodeHash).IsUnique();
         builder.HasIndex(gc => gc.IssuedToUserId);
+        builder.HasIndex(gc => gc.OrderId);
     }
 }
 

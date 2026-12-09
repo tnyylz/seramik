@@ -1,100 +1,81 @@
 {
   "meta": {
-    "siteName": "Seramik Atölyesi",
-    "siteDescription": "El yapımı seramik ürünler, özel sipariş ve atölye deneyimi."
+    "siteName": "Toprak & Sır — Seramik Atölyesi",
+    "siteDescription": "El yapımı seramik ürünler, tek seferlik parçalar, kişiye özel sipariş ve atölye deneyimi."
   },
-  "home": {
-    "title": "Seramik Atölyesi",
-    "subtitle": "El yapımı seramik ürünler, kişiye özel tasarımlar ve atölye deneyimi.",
-    "shopLink": "Ürünleri Keşfet",
-    "bookingLink": "Randevu Al"
+  "announcement": {
+    "text": "Yeni fırın açılışı: 1500 ₺ üzeri siparişlerde Türkiye içi ücretsiz kargo"
   },
   "nav": {
     "products": "Ürünler",
+    "customOrder": "Özel Sipariş",
+    "booking": "Atölye & Randevu",
+    "giftCard": "Hediye Çeki",
     "gallery": "Galeri",
-    "about": "Hakkımızda",
-    "contact": "İletişim",
-    "booking": "Randevu",
+    "favorites": "Favoriler",
     "cart": "Sepet",
-    "account": "Hesabım",
-    "login": "Giriş",
-    "logout": "Çıkış",
-    "admin": "Yönetim"
+    "menu": "Menü"
   },
-  "cart": {
-    "empty": "Sepetiniz boş",
-    "total": "Toplam",
-    "checkout": "Ödemeye Geç",
-    "remove": "Kaldır",
-    "quantity": "Adet"
+  "home": {
+    "heroEyebrow": "El Yapımı · İstanbul Atölyesi",
+    "heroTitle": "Çamurun Sakinliği, Fırının Sürprizi",
+    "heroSubtitle": "Her biri elde şekillendirilmiş tek seferlik seramik parçalar, sofralar için küçük seriler ve kil ile buluşabileceğiniz atölye buluşmaları.",
+    "shopLink": "Parçaları Keşfet",
+    "bookingLink": "Atölyeye Katıl",
+    "featuredTitle": "Öne Çıkan Parçalar",
+    "featuredSubtitle": "Son fırından çıkan seçili işler",
+    "seeAllProducts": "Tüm Ürünleri Gör",
+    "servicesTitle": "Atölyeden Fazlası",
+    "services": {
+      "customTitle": "Kişiye Özel Sipariş",
+      "customDesc": "Eviniz veya işletmeniz için ölçü, renk ve doku tercihlerinize göre özel üretim.",
+      "customCta": "Talep Oluştur",
+      "bookingTitle": "Atölye & Randevu",
+      "bookingDesc": "Çömlekçi tornası, el şekillendirme etkinlikleri veya atölye ziyareti için yerinizi ayırtın.",
+      "bookingCta": "Takvimi İncele",
+      "giftTitle": "Hediye Çeki",
+      "giftDesc": "Sevdiklerinize kendi seçeceği bir parça ya da atölye deneyimi armağan edin.",
+      "giftCta": "Hediye Çeki Al"
+    },
+    "galleryTitle": "Atölyeden Kareler",
+    "gallerySubtitle": "Tezgâhtan sırlamaya günlük üretim süreci"
+  },
+  "catalog": {
+    "title": "Tüm Seramik Parçalar",
+    "description": "El yapımı seramik vazolar, kupalar, kaseler ve tek seferlik tasarım objeler.",
+    "allCategories": "Tümü",
+    "sortLabel": "Sıralama",
+    "sortDefault": "Önerilen",
+    "sortNewest": "En Yeniler",
+    "sortPriceAsc": "Fiyat: Artan",
+    "sortPriceDesc": "Fiyat: Azalan",
+    "previousPage": "Önceki",
+    "nextPage": "Sonraki",
+    "pageOf": "Sayfa {page} / {total}",
+    "empty": "Bu filtreye uygun ürün bulunamadı."
   },
   "product": {
+    "badgeUnique": "Tek parça",
+    "badgeInStock": "Stokta",
+    "badgePreOrder": "Ön sipariş · {days} gün",
+    "badgeOutOfStock": "Tükendi",
     "addToCart": "Sepete Ekle",
-    "outOfStock": "Stokta Yok",
-    "customOrder": "Özel Sipariş",
-    "details": "Ürün Detayları",
-    "materials": "Malzemeler",
-    "dimensions": "Boyutlar",
-    "careInstructions": "Bakım Talimatları",
-    "relatedProducts": "Benzer Ürünler"
+    "buyNow": "Hemen Satın Al",
+    "comingSoonNote": "Sepet ve ödeme işlemleri yakında aktif edilecektir.",
+    "selectVariant": "Seçenek",
+    "zoomHint": "Yakınlaştırmak için görsele tıklayın",
+    "closeZoom": "Kapat",
+    "description": "Parça Hikâyesi",
+    "tags": "Etiketler",
+    "currency": "₺"
   },
-  "booking": {
-    "title": "Randevu Al",
-    "selectService": "Hizmet Seçin",
-    "selectDate": "Tarih Seçin",
-    "selectTime": "Saat Seçin",
-    "name": "Ad Soyad",
-    "email": "E-posta",
-    "phone": "Telefon",
-    "notes": "Notlar (opsiyonel)",
-    "confirm": "Randevuyu Onayla",
-    "success": "Randevunuz alındı!",
-    "services": {
-      "workshop": "Atölye Turu",
-      "event": "Etkinlik",
-      "storeVisit": "Mağaza Ziyareti"
-    }
-  },
-  "account": {
-    "orders": "Siparişlerim",
-    "favorites": "Favorilerim",
-    "bookings": "Randevularım",
-    "profile": "Profil Bilgilerim",
-    "addresses": "Adreslerim"
-  },
-  "common": {
-    "loading": "Yükleniyor...",
-    "error": "Bir hata oluştu",
-    "retry": "Tekrar Dene",
-    "cancel": "İptal",
-    "save": "Kaydet",
-    "edit": "Düzenle",
-    "delete": "Sil",
-    "confirm": "Onayla",
-    "close": "Kapat",
-    "back": "Geri",
-    "next": "İleri",
-    "search": "Ara",
-    "filter": "Filtrele",
-    "sort": "Sırala",
-    "price": "Fiyat",
-    "currency": "₺",
-    "noResults": "Sonuç bulunamadı",
-    "seeAll": "Tümünü Gör"
-  },
-  "errors": {
-    "notFound": "Sayfa bulunamadı",
-    "serverError": "Sunucu hatası oluştu. Lütfen tekrar deneyin.",
-    "unauthorized": "Bu sayfaya erişim için giriş yapmalısınız.",
-    "forbidden": "Bu sayfaya erişim yetkiniz yok."
-  },
-  "admin": {
-    "title": "Yönetim Paneli",
-    "dashboard": "Gösterge Paneli",
-    "products": "Ürün Yönetimi",
-    "orders": "Siparişler",
-    "bookings": "Randevular",
-    "content": "İçerik Yönetimi",
-    "settings": "Ayarlar"
+  "footer": {
+    "brandDesc": "Doğal killer ve özgün sır reçeteleriyle İstanbul'da üretilen el yapımı seramikler.",
+    "legalTitle": "Bilgilendirme & Yasal",
+    "kvkk": "KVKK Aydınlatma Metni",
+    "distanceSales": "Mesafeli Satış Sözleşmesi",
+    "returns": "İade ve İptal Koşulları",
+    "whatsapp": "WhatsApp ile Sor",
+    "copyright": "Tüm hakları saklıdır."
   }
 }

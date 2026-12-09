@@ -1,100 +1,81 @@
 {
   "meta": {
-    "siteName": "Ceramic Studio",
-    "siteDescription": "Handmade ceramic products, custom orders and workshop experiences."
+    "siteName": "Toprak & Sır — Ceramic Studio",
+    "siteDescription": "Handmade ceramic products, one-of-a-kind objects, custom orders and studio workshops."
   },
-  "home": {
-    "title": "Ceramic Studio",
-    "subtitle": "Handmade ceramic products, bespoke designs and workshop experiences.",
-    "shopLink": "Browse Products",
-    "bookingLink": "Book a Visit"
+  "announcement": {
+    "text": "Fresh from the kiln: Free domestic shipping in Turkey on orders over 1,500 ₺"
   },
   "nav": {
     "products": "Products",
+    "customOrder": "Custom Order",
+    "booking": "Workshops & Visits",
+    "giftCard": "Gift Card",
     "gallery": "Gallery",
-    "about": "About",
-    "contact": "Contact",
-    "booking": "Booking",
+    "favorites": "Favorites",
     "cart": "Cart",
-    "account": "My Account",
-    "login": "Log In",
-    "logout": "Log Out",
-    "admin": "Admin"
+    "menu": "Menu"
   },
-  "cart": {
-    "empty": "Your cart is empty",
-    "total": "Total",
-    "checkout": "Proceed to Checkout",
-    "remove": "Remove",
-    "quantity": "Quantity"
+  "home": {
+    "heroEyebrow": "Handmade · Istanbul Studio",
+    "heroTitle": "Quiet Form, Living Glaze",
+    "heroSubtitle": "One-of-a-kind hand-thrown ceramic pieces, small-batch tableware, and studio workshops where you can shape clay yourself.",
+    "shopLink": "Explore Pieces",
+    "bookingLink": "Book a Workshop",
+    "featuredTitle": "Featured Pieces",
+    "featuredSubtitle": "Selected works from our latest kiln firing",
+    "seeAllProducts": "View All Products",
+    "servicesTitle": "Beyond the Shelf",
+    "services": {
+      "customTitle": "Custom Orders",
+      "customDesc": "Bespoke ceramic pieces crafted to your dimensions, glaze palette and space.",
+      "customCta": "Request Quote",
+      "bookingTitle": "Workshops & Visits",
+      "bookingDesc": "Reserve a spot for wheel-throwing, hand-building events or a studio visit.",
+      "bookingCta": "View Calendar",
+      "giftTitle": "Gift Cards",
+      "giftDesc": "Gift a loved one their own chosen ceramic piece or a studio experience.",
+      "giftCta": "Get a Gift Card"
+    },
+    "galleryTitle": "Inside the Studio",
+    "gallerySubtitle": "Daily craft from raw clay to glaze firing"
+  },
+  "catalog": {
+    "title": "All Ceramic Pieces",
+    "description": "Handmade ceramic vases, mugs, bowls and one-of-a-kind stoneware objects.",
+    "allCategories": "All",
+    "sortLabel": "Sort by",
+    "sortDefault": "Featured",
+    "sortNewest": "Newest",
+    "sortPriceAsc": "Price: Low to High",
+    "sortPriceDesc": "Price: High to Low",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {total}",
+    "empty": "No products match your current filter."
   },
   "product": {
+    "badgeUnique": "One-of-a-kind",
+    "badgeInStock": "In Stock",
+    "badgePreOrder": "Pre-order · {days} days",
+    "badgeOutOfStock": "Sold Out",
     "addToCart": "Add to Cart",
-    "outOfStock": "Out of Stock",
-    "customOrder": "Custom Order",
-    "details": "Product Details",
-    "materials": "Materials",
-    "dimensions": "Dimensions",
-    "careInstructions": "Care Instructions",
-    "relatedProducts": "Related Products"
+    "buyNow": "Buy Now",
+    "comingSoonNote": "Cart and checkout will be enabled soon.",
+    "selectVariant": "Option",
+    "zoomHint": "Click image to zoom",
+    "closeZoom": "Close",
+    "description": "About this Piece",
+    "tags": "Tags",
+    "currency": "₺"
   },
-  "booking": {
-    "title": "Book an Appointment",
-    "selectService": "Select a Service",
-    "selectDate": "Select a Date",
-    "selectTime": "Select a Time",
-    "name": "Full Name",
-    "email": "Email",
-    "phone": "Phone",
-    "notes": "Notes (optional)",
-    "confirm": "Confirm Booking",
-    "success": "Your booking is confirmed!",
-    "services": {
-      "workshop": "Workshop Tour",
-      "event": "Event",
-      "storeVisit": "Store Visit"
-    }
-  },
-  "account": {
-    "orders": "My Orders",
-    "favorites": "Favorites",
-    "bookings": "My Bookings",
-    "profile": "Profile",
-    "addresses": "Addresses"
-  },
-  "common": {
-    "loading": "Loading...",
-    "error": "An error occurred",
-    "retry": "Try Again",
-    "cancel": "Cancel",
-    "save": "Save",
-    "edit": "Edit",
-    "delete": "Delete",
-    "confirm": "Confirm",
-    "close": "Close",
-    "back": "Back",
-    "next": "Next",
-    "search": "Search",
-    "filter": "Filter",
-    "sort": "Sort",
-    "price": "Price",
-    "currency": "₺",
-    "noResults": "No results found",
-    "seeAll": "See All"
-  },
-  "errors": {
-    "notFound": "Page not found",
-    "serverError": "A server error occurred. Please try again.",
-    "unauthorized": "Please log in to access this page.",
-    "forbidden": "You do not have permission to access this page."
-  },
-  "admin": {
-    "title": "Admin Panel",
-    "dashboard": "Dashboard",
-    "products": "Products",
-    "orders": "Orders",
-    "bookings": "Bookings",
-    "content": "Content",
-    "settings": "Settings"
+  "footer": {
+    "brandDesc": "Handmade stoneware ceramics crafted in Istanbul with natural clays and custom glazes.",
+    "legalTitle": "Legal & Policies",
+    "kvkk": "Privacy Notice (KVKK)",
+    "distanceSales": "Distance Sales Agreement",
+    "returns": "Returns & Cancellation",
+    "whatsapp": "Ask on WhatsApp",
+    "copyright": "All rights reserved."
   }
 }

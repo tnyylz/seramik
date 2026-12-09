@@ -75,6 +75,6 @@ public class StockReservationRaceTests
         });
 
         exception.InnerException.ShouldNotBeNull();
-        exception.InnerException.Message.ShouldContain("CK_stock_item_available_stock_non_negative");
+        exception.InnerException.Message.ShouldContain("CK_stock_item_quantity_reserved_within_on_hand");
     }
 }

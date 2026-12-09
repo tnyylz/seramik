@@ -39,8 +39,8 @@ public class Location : BaseEntity
 
 public class Service : BaseEntity, ISoftDelete
 {
-    public Guid LocationId { get; set; }
-    public Location Location { get; set; } = null!;
+    public Guid? LocationId { get; set; }
+    public Location? Location { get; set; }
 
     public BookingPaymentMode PaymentMode { get; set; } = BookingPaymentMode.Full;
     public DepositType? DepositType { get; set; }
@@ -102,8 +102,8 @@ public class Session : BaseEntity, IConcurrentEntity
     public Guid ServiceId { get; set; }
     public Service Service { get; set; } = null!;
 
-    public Guid LocationId { get; set; }
-    public Location Location { get; set; } = null!;
+    public Guid? LocationId { get; set; }
+    public Location? Location { get; set; }
 
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset EndsAt { get; set; }
@@ -125,14 +125,24 @@ public class Booking : BaseEntity, IConcurrentEntity
     public Guid? UserId { get; set; }
     public Guid? PaymentId { get; set; }
 
-    public string? GuestEmail { get; set; }
-    public string? GuestName { get; set; }
-    public string? GuestPhone { get; set; }
+    // İletişim snapshot alanları (Misafir ve üye için ortak snapshot)
+    public string ContactName { get; set; } = string.Empty;
+    public string ContactEmail { get; set; } = string.Empty;
+    public string ContactPhone { get; set; } = string.Empty;
+
+    // Fiyat ve ödeme snapshot alanları
+    public decimal PriceSnapshot { get; set; }
+    public decimal? DepositAmountSnapshot { get; set; }
+    public string Currency { get; set; } = "TRY";
+    public BookingPaymentMode PaymentModeSnapshot { get; set; } = BookingPaymentMode.Full;
 
     public int PartySize { get; set; } = 1;
     public BookingStatus Status { get; set; } = BookingStatus.PendingPayment;
     public bool DepositPaid { get; set; }
     public string? Notes { get; set; }
+
+    // PendingPayment hold süresi
+    public DateTimeOffset? ExpiresAt { get; set; }
 
     public DateTimeOffset? CancelledAt { get; set; }
     public string? CancellationReason { get; set; }

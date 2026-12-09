@@ -28,6 +28,10 @@ public class EmailOutbox : BaseEntity
     public string Subject { get; set; } = string.Empty;
     public string HtmlBody { get; set; } = string.Empty;
     public string? PlainTextBody { get; set; }
+
+    // ASP.NET Core Data Protection ile şifrelenmiş hassas içerik (örn. hediye çeki kodu); başarıyla gönderilince temizlenir
+    public string? SensitivePayloadProtected { get; set; }
+
     public string Locale { get; set; } = "tr";
 
     public OutboxStatus Status { get; set; } = OutboxStatus.Pending;

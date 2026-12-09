@@ -8,60 +8,72 @@ namespace Seramik.IntegrationTests;
 public class BookingConstraintTests
 {
     [Fact]
-    public async Task Session_OverlappingTimeslots_ViolatesExclusionConstraint()
+    public async Task Session_SameLocationOverlappingTimeslots_DifferentServices_ViolatesExclusionConstraint()
     {
         // Arrange
         await using var context = TestDatabaseFixture.CreateContext();
 
         var location = new Location
         {
-            Name = "Test Atölyesi",
-            Address = "Test Cad. No: 1",
+            Name = "Ortak Atölye Mekânı",
+            Address = "Mekân Cad. No: 10",
             City = "İstanbul"
         };
         context.Locations.Add(location);
         await context.SaveChangesAsync();
 
-        var service = new Service
+        // 2 Farklı Hizmet (Aynı Mekânda)
+        var service1 = new Service
         {
             LocationId = location.Id,
             PaymentMode = BookingPaymentMode.Full,
             Price = 500m,
             Currency = "TRY",
             DefaultCapacity = 5,
-            DurationMinutes = 60
+            DurationMinutes = 120
         };
-        context.Services.Add(service);
+        var service2 = new Service
+        {
+            LocationId = location.Id,
+            PaymentMode = BookingPaymentMode.Full,
+            Price = 600m,
+            Currency = "TRY",
+            DefaultCapacity = 8,
+            DurationMinutes = 120
+        };
+        context.Services.AddRange(service1, service2);
         await context.SaveChangesAsync();
 
         var baseTime = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(7).AddHours(14), TimeSpan.Zero);
 
-        // Oturum 1: 14:00 - 16:00
+        // Oturum 1: Hizmet 1, Mekân 1, 14:00 - 16:00
         var session1 = new Session
         {
-            ServiceId = service.Id,
+            ServiceId = service1.Id,
             LocationId = location.Id,
             StartsAt = baseTime,
             EndsAt = baseTime.AddHours(2),
             Capacity = 5,
-            BookedCount = 0
+            BookedCount = 0,
+            IsActive = true
         };
         context.Sessions.Add(session1);
         await context.SaveChangesAsync();
 
-        // Oturum 2: 15:00 - 17:00 (Aynı hizmet için Oturum 1 ile çakışıyor!)
+        // Oturum 2: Hizmet 2 (Farklı hizmet!), AYNI Mekân, 15:00 - 17:00 (Çakışan saat)
         var session2 = new Session
         {
-            ServiceId = service.Id,
+            ServiceId = service2.Id,
             LocationId = location.Id,
-            StartsAt = baseTime.AddHours(1), // Çakışan başlangıç
+            StartsAt = baseTime.AddHours(1),
             EndsAt = baseTime.AddHours(3),
-            Capacity = 5,
-            BookedCount = 0
+            Capacity = 8,
+            BookedCount = 0,
+            IsActive = true
         };
         context.Sessions.Add(session2);
 
-        // Act & Assert - btree_gist exclusion constraint (session_no_overlap) ihlal edilmelidir
+        // Act & Assert - Mekân çakışmasından ötürü session_no_overlap exclusion constraint ihlal edilmeli
         var exception = await Should.ThrowAsync<DbUpdateException>(async () =>
         {
             await context.SaveChangesAsync();
@@ -74,10 +86,92 @@ public class BookingConstraintTests
         await using var cleanupContext = TestDatabaseFixture.CreateContext();
         var s1 = await cleanupContext.Sessions.FindAsync(session1.Id);
         if (s1 is not null) cleanupContext.Sessions.Remove(s1);
-        var serv = await cleanupContext.Services.FindAsync(service.Id);
-        if (serv is not null) cleanupContext.Services.Remove(serv);
+        var serv1 = await cleanupContext.Services.FindAsync(service1.Id);
+        if (serv1 is not null) cleanupContext.Services.Remove(serv1);
+        var serv2 = await cleanupContext.Services.FindAsync(service2.Id);
+        if (serv2 is not null) cleanupContext.Services.Remove(serv2);
         var loc = await cleanupContext.Locations.FindAsync(location.Id);
         if (loc is not null) cleanupContext.Locations.Remove(loc);
+        await cleanupContext.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Session_DifferentLocationsOverlappingTimeslots_Allowed()
+    {
+        // Arrange
+        await using var context = TestDatabaseFixture.CreateContext();
+
+        var location1 = new Location { Name = "Kadıköy Atölye", Address = "Adres 1", City = "İstanbul" };
+        var location2 = new Location { Name = "Beşiktaş Atölye", Address = "Adres 2", City = "İstanbul" };
+        context.Locations.AddRange(location1, location2);
+        await context.SaveChangesAsync();
+
+        var service1 = new Service
+        {
+            LocationId = location1.Id,
+            PaymentMode = BookingPaymentMode.Full,
+            Price = 400m,
+            Currency = "TRY",
+            DefaultCapacity = 6,
+            DurationMinutes = 120
+        };
+        var service2 = new Service
+        {
+            LocationId = location2.Id,
+            PaymentMode = BookingPaymentMode.Full,
+            Price = 450m,
+            Currency = "TRY",
+            DefaultCapacity = 6,
+            DurationMinutes = 120
+        };
+        context.Services.AddRange(service1, service2);
+        await context.SaveChangesAsync();
+
+        var baseTime = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(8).AddHours(10), TimeSpan.Zero);
+
+        // İki oturum tam aynı saatte, ancak FARKLI mekânlarda
+        var session1 = new Session
+        {
+            ServiceId = service1.Id,
+            LocationId = location1.Id,
+            StartsAt = baseTime,
+            EndsAt = baseTime.AddHours(2),
+            Capacity = 6,
+            BookedCount = 0,
+            IsActive = true
+        };
+        var session2 = new Session
+        {
+            ServiceId = service2.Id,
+            LocationId = location2.Id,
+            StartsAt = baseTime,
+            EndsAt = baseTime.AddHours(2),
+            Capacity = 6,
+            BookedCount = 0,
+            IsActive = true
+        };
+
+        context.Sessions.AddRange(session1, session2);
+        // Hata almadan kaydedebilmeli
+        await context.SaveChangesAsync();
+
+        session1.Id.ShouldNotBe(Guid.Empty);
+        session2.Id.ShouldNotBe(Guid.Empty);
+
+        // Temizlik
+        await using var cleanupContext = TestDatabaseFixture.CreateContext();
+        var s1 = await cleanupContext.Sessions.FindAsync(session1.Id);
+        if (s1 is not null) cleanupContext.Sessions.Remove(s1);
+        var s2 = await cleanupContext.Sessions.FindAsync(session2.Id);
+        if (s2 is not null) cleanupContext.Sessions.Remove(s2);
+        var serv1 = await cleanupContext.Services.FindAsync(service1.Id);
+        if (serv1 is not null) cleanupContext.Services.Remove(serv1);
+        var serv2 = await cleanupContext.Services.FindAsync(service2.Id);
+        if (serv2 is not null) cleanupContext.Services.Remove(serv2);
+        var l1 = await cleanupContext.Locations.FindAsync(location1.Id);
+        if (l1 is not null) cleanupContext.Locations.Remove(l1);
+        var l2 = await cleanupContext.Locations.FindAsync(location2.Id);
+        if (l2 is not null) cleanupContext.Locations.Remove(l2);
         await cleanupContext.SaveChangesAsync();
     }
 

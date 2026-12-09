@@ -10,9 +10,11 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
     public void Configure(EntityTypeBuilder<Review> builder)
     {
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.DisplayName).HasMaxLength(150).IsRequired();
         builder.Property(r => r.Title).HasMaxLength(200);
         builder.Property(r => r.Body).HasColumnType("text").IsRequired();
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
+        builder.Property(r => r.RejectionReason).HasMaxLength(500);
 
         builder.ToTable(t =>
         {
@@ -22,6 +24,13 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
         // Bir kullanıcı bir ürüne yalnızca 1 inceleme yazabilir
         builder.HasIndex(r => new { r.UserId, r.ProductId }).IsUnique();
         builder.HasIndex(r => new { r.ProductId, r.Status });
+        builder.HasIndex(r => r.OrderItemId);
+
+        builder.HasOne(r => r.OrderItem)
+            .WithMany()
+            .HasForeignKey(r => r.OrderItemId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasQueryFilter(r => !r.IsDeleted);
     }

@@ -45,12 +45,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("role_id");
 
                     b.HasKey("Id")
-                        .HasName("pk_asp_net_role_claims");
+                        .HasName("pk_role_claims");
 
                     b.HasIndex("RoleId")
-                        .HasDatabaseName("ix_asp_net_role_claims_role_id");
+                        .HasDatabaseName("ix_role_claims_role_id");
 
-                    b.ToTable("AspNetRoleClaims", (string)null);
+                    b.ToTable("role_claims", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -75,12 +75,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
-                        .HasName("pk_asp_net_user_claims");
+                        .HasName("pk_user_claims");
 
                     b.HasIndex("UserId")
-                        .HasDatabaseName("ix_asp_net_user_claims_user_id");
+                        .HasDatabaseName("ix_user_claims_user_id");
 
-                    b.ToTable("AspNetUserClaims", (string)null);
+                    b.ToTable("user_claims", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -102,12 +102,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("user_id");
 
                     b.HasKey("LoginProvider", "ProviderKey")
-                        .HasName("pk_asp_net_user_logins");
+                        .HasName("pk_user_logins");
 
                     b.HasIndex("UserId")
-                        .HasDatabaseName("ix_asp_net_user_logins_user_id");
+                        .HasDatabaseName("ix_user_logins_user_id");
 
-                    b.ToTable("AspNetUserLogins", (string)null);
+                    b.ToTable("user_logins", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -121,12 +121,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("role_id");
 
                     b.HasKey("UserId", "RoleId")
-                        .HasName("pk_asp_net_user_roles");
+                        .HasName("pk_user_roles");
 
                     b.HasIndex("RoleId")
-                        .HasDatabaseName("ix_asp_net_user_roles_role_id");
+                        .HasDatabaseName("ix_user_roles_role_id");
 
-                    b.ToTable("AspNetUserRoles", (string)null);
+                    b.ToTable("user_roles", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -148,9 +148,9 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("value");
 
                     b.HasKey("UserId", "LoginProvider", "Name")
-                        .HasName("pk_asp_net_user_tokens");
+                        .HasName("pk_user_tokens");
 
-                    b.ToTable("AspNetUserTokens", (string)null);
+                    b.ToTable("user_tokens", (string)null);
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Audit.AuditLog", b =>
@@ -382,28 +382,46 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<string>("ContactEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("contact_email");
+
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("contact_name");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("contact_phone");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<decimal?>("DepositAmountSnapshot")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("deposit_amount_snapshot");
 
                     b.Property<bool>("DepositPaid")
                         .HasColumnType("boolean")
                         .HasColumnName("deposit_paid");
 
-                    b.Property<string>("GuestEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("guest_email");
-
-                    b.Property<string>("GuestName")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("guest_name");
-
-                    b.Property<string>("GuestPhone")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("guest_phone");
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -417,6 +435,17 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<Guid?>("PaymentId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_id");
+
+                    b.Property<string>("PaymentModeSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("payment_mode_snapshot");
+
+                    b.Property<decimal>("PriceSnapshot")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("price_snapshot");
 
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")
@@ -436,8 +465,18 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_bookings");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_bookings_expires_at")
+                        .HasFilter("status = 'PendingPayment'");
 
                     b.HasIndex("SessionId", "Status")
                         .HasDatabaseName("ix_bookings_session_id_status");
@@ -445,7 +484,14 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("ix_bookings_user_id_status");
 
-                    b.ToTable("bookings", (string)null);
+                    b.ToTable("bookings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_booking_deposit_snapshot_non_negative", "deposit_amount_snapshot IS NULL OR deposit_amount_snapshot >= 0");
+
+                            t.HasCheckConstraint("CK_booking_party_size_positive", "party_size > 0");
+
+                            t.HasCheckConstraint("CK_booking_price_snapshot_non_negative", "price_snapshot >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Bookings.Location", b =>
@@ -538,7 +584,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid")
                         .HasColumnName("location_id");
 
@@ -571,7 +617,18 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("LocationId")
                         .HasDatabaseName("ix_services_location_id");
 
-                    b.ToTable("services", (string)null);
+                    b.ToTable("services", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_service_cancellation_hours_non_negative", "cancellation_hours >= 0");
+
+                            t.HasCheckConstraint("CK_service_default_capacity_positive", "default_capacity > 0");
+
+                            t.HasCheckConstraint("CK_service_deposit_amount_non_negative", "deposit_amount IS NULL OR deposit_amount >= 0");
+
+                            t.HasCheckConstraint("CK_service_duration_positive", "duration_minutes > 0");
+
+                            t.HasCheckConstraint("CK_service_price_non_negative", "price >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Bookings.ServiceTranslation", b =>
@@ -650,7 +707,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
 
-                    b.Property<Guid>("LocationId")
+                    b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid")
                         .HasColumnName("location_id");
 
@@ -689,6 +746,8 @@ namespace Seramik.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_session_booked_count_non_negative", "booked_count >= 0");
 
                             t.HasCheckConstraint("CK_session_booked_count_within_capacity", "booked_count <= capacity");
+
+                            t.HasCheckConstraint("CK_session_capacity_positive", "capacity > 0");
 
                             t.HasCheckConstraint("CK_session_starts_before_ends", "starts_at < ends_at");
                         });
@@ -785,7 +844,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("CartId")
                         .HasDatabaseName("ix_cart_items_cart_id");
 
-                    b.ToTable("cart_items", (string)null);
+                    b.ToTable("cart_items", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_cart_item_quantity_positive", "quantity > 0");
+
+                            t.HasCheckConstraint("CK_cart_item_unit_price_non_negative", "unit_price_snapshot >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Catalog.Category", b =>
@@ -1072,7 +1136,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("CategoryId", "IsDeleted", "IsActive")
                         .HasDatabaseName("ix_products_category_id_is_deleted_is_active");
 
-                    b.ToTable("products", (string)null);
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_product_base_price_non_negative", "base_price >= 0");
+
+                            t.HasCheckConstraint("CK_product_production_days_positive", "estimated_production_days IS NULL OR estimated_production_days > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Catalog.ProductImage", b =>
@@ -1095,6 +1164,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean")
@@ -1121,6 +1194,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
 
                     b.HasKey("Id")
                         .HasName("pk_product_images");
@@ -1283,7 +1360,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("ProductId", "IsActive")
                         .HasDatabaseName("ix_product_variants_product_id_is_active");
 
-                    b.ToTable("product_variants", (string)null);
+                    b.ToTable("product_variants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_product_variant_price_non_negative", "price >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Catalog.Tag", b =>
@@ -1724,6 +1804,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("valid_until");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_custom_order_quotes");
 
@@ -1734,7 +1820,10 @@ namespace Seramik.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_custom_order_quotes_quote_number");
 
-                    b.ToTable("custom_order_quotes", (string)null);
+                    b.ToTable("custom_order_quotes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_custom_order_quote_amount_positive", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.CustomOrders.CustomOrderRequest", b =>
@@ -1785,6 +1874,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_custom_order_requests");
@@ -1946,6 +2041,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("value");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_discount_codes");
 
@@ -1953,7 +2054,16 @@ namespace Seramik.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_discount_codes_code");
 
-                    b.ToTable("discount_codes", (string)null);
+                    b.ToTable("discount_codes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_discount_code_dates", "valid_until IS NULL OR valid_from IS NULL OR valid_from < valid_until");
+
+                            t.HasCheckConstraint("CK_discount_code_usage_count_non_negative", "usage_count >= 0");
+
+                            t.HasCheckConstraint("CK_discount_code_usage_within_limit", "max_usage_count IS NULL OR usage_count <= max_usage_count");
+
+                            t.HasCheckConstraint("CK_discount_code_value_positive", "value > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.GiftCards.DiscountRedemption", b =>
@@ -1994,7 +2104,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("DiscountCodeId")
                         .HasDatabaseName("ix_discount_redemptions_discount_code_id");
 
-                    b.ToTable("discount_redemptions", (string)null);
+                    b.ToTable("discount_redemptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_discount_redemption_amount_positive", "discount_amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.GiftCards.GiftCard", b =>
@@ -2029,6 +2142,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
 
+                    b.Property<short>("HmacKeyVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("hmac_key_version");
+
                     b.Property<decimal>("InitialBalance")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -2047,6 +2166,31 @@ namespace Seramik.Infrastructure.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasColumnName("last_four_chars");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("RecipientEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("recipient_email");
+
+                    b.Property<string>("RecipientName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("recipient_name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2068,7 +2212,17 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("IssuedToUserId")
                         .HasDatabaseName("ix_gift_cards_issued_to_user_id");
 
-                    b.ToTable("gift_cards", (string)null);
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_gift_cards_order_id");
+
+                    b.ToTable("gift_cards", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_gift_card_current_balance_non_negative", "current_balance >= 0");
+
+                            t.HasCheckConstraint("CK_gift_card_current_balance_within_initial", "current_balance <= initial_balance");
+
+                            t.HasCheckConstraint("CK_gift_card_initial_balance_positive", "initial_balance > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.GiftCards.GiftCardTransaction", b =>
@@ -2116,7 +2270,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("GiftCardId")
                         .HasDatabaseName("ix_gift_card_transactions_gift_card_id");
 
-                    b.ToTable("gift_card_transactions", (string)null);
+                    b.ToTable("gift_card_transactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_gift_card_transaction_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("CK_gift_card_transaction_balance_after_non_negative", "balance_after >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Identity.ConsentRecord", b =>
@@ -2225,11 +2384,11 @@ namespace Seramik.Infrastructure.Migrations
 
                     b.ToTable("stock_items", null, t =>
                         {
-                            t.HasCheckConstraint("CK_stock_item_available_stock_non_negative", "quantity_on_hand - quantity_reserved >= 0");
-
                             t.HasCheckConstraint("CK_stock_item_quantity_on_hand_non_negative", "quantity_on_hand >= 0");
 
                             t.HasCheckConstraint("CK_stock_item_quantity_reserved_non_negative", "quantity_reserved >= 0");
+
+                            t.HasCheckConstraint("CK_stock_item_quantity_reserved_within_on_hand", "quantity_reserved <= quantity_on_hand");
                         });
                 });
 
@@ -2286,7 +2445,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("StockItemId")
                         .HasDatabaseName("ix_stock_movements_stock_item_id");
 
-                    b.ToTable("stock_movements", (string)null);
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_stock_movement_quantity_non_zero", "quantity <> 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Inventory.StockReservation", b =>
@@ -2307,6 +2469,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
+
+                    b.Property<bool>("IsExclusive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_exclusive");
 
                     b.Property<Guid?>("OrderId")
                         .HasColumnType("uuid")
@@ -2330,6 +2496,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_stock_reservations");
 
@@ -2337,12 +2509,17 @@ namespace Seramik.Infrastructure.Migrations
                         .HasDatabaseName("ix_stock_reservations_cart_id");
 
                     b.HasIndex("StockItemId")
-                        .HasDatabaseName("ix_stock_reservations_stock_item_id");
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_reservations_exclusive")
+                        .HasFilter("status = 'Active' AND is_exclusive = true");
 
                     b.HasIndex("Status", "ExpiresAt")
                         .HasDatabaseName("ix_stock_reservations_status_expires_at");
 
-                    b.ToTable("stock_reservations", (string)null);
+                    b.ToTable("stock_reservations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_stock_reservation_quantity_positive", "quantity > 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Notifications.BackInStockSubscription", b =>
@@ -2445,6 +2622,10 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("ScheduledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_at");
+
+                    b.Property<string>("SensitivePayloadProtected")
+                        .HasColumnType("text")
+                        .HasColumnName("sensitive_payload_protected");
 
                     b.Property<DateTimeOffset?>("SentAt")
                         .HasColumnType("timestamp with time zone")
@@ -2575,6 +2756,18 @@ namespace Seramik.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("ContactEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("contact_email");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("contact_phone");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -2718,7 +2911,18 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_orders_user_id");
 
-                    b.ToTable("orders", (string)null);
+                    b.ToTable("orders", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_order_discount_amount_non_negative", "discount_amount >= 0");
+
+                            t.HasCheckConstraint("CK_order_gift_card_amount_non_negative", "gift_card_amount >= 0");
+
+                            t.HasCheckConstraint("CK_order_shipping_cost_non_negative", "shipping_cost >= 0");
+
+                            t.HasCheckConstraint("CK_order_subtotal_non_negative", "subtotal >= 0");
+
+                            t.HasCheckConstraint("CK_order_total_amount_non_negative", "total_amount >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Orders.OrderItem", b =>
@@ -2738,16 +2942,41 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency");
 
+                    b.Property<Guid?>("GiftCardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gift_card_id");
+
+                    b.Property<string>("GiftCardMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("gift_card_message");
+
+                    b.Property<string>("GiftCardRecipientEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("gift_card_recipient_email");
+
+                    b.Property<string>("GiftCardRecipientName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("gift_card_recipient_name");
+
                     b.Property<string>("ImageUrlSnapshot")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("image_url_snapshot");
 
+                    b.Property<string>("ItemKind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("item_kind");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");
 
-                    b.Property<Guid>("ProductId")
+                    b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
@@ -2790,7 +3019,14 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_order_items_order_id");
 
-                    b.ToTable("order_items", (string)null);
+                    b.ToTable("order_items", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_order_item_quantity_positive", "quantity > 0");
+
+                            t.HasCheckConstraint("CK_order_item_total_price_non_negative", "total_price >= 0");
+
+                            t.HasCheckConstraint("CK_order_item_unit_price_non_negative", "unit_price_snapshot >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Orders.OrderStatusHistory", b =>
@@ -2999,7 +3235,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_payments_status");
 
-                    b.ToTable("payments", (string)null);
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_payment_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("CK_payment_order_xor_booking", "num_nonnulls(order_id, booking_id) = 1");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Payments.PaymentEvent", b =>
@@ -3054,12 +3295,81 @@ namespace Seramik.Infrastructure.Migrations
                     b.ToTable("payment_events", (string)null);
                 });
 
+            modelBuilder.Entity("Seramik.Domain.Modules.Payments.PaymentRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IyzicoRefundReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("iyzico_refund_reference");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_refunds");
+
+                    b.HasIndex("IyzicoRefundReference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_refunds_iyzico_refund_reference")
+                        .HasFilter("iyzico_refund_reference IS NOT NULL");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("ix_payment_refunds_payment_id");
+
+                    b.ToTable("payment_refunds", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_payment_refund_amount_positive", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Seramik.Domain.Modules.Reviews.Review", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
 
                     b.Property<string>("Body")
                         .IsRequired()
@@ -3069,6 +3379,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("display_name");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -3086,13 +3402,10 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("rating");
 
-                    b.Property<DateTimeOffset?>("ReviewedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("reviewed_at");
-
-                    b.Property<Guid?>("ReviewedByAdminId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("reviewed_by_admin_id");
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -3116,6 +3429,9 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_reviews");
 
+                    b.HasIndex("OrderItemId")
+                        .HasDatabaseName("ix_reviews_order_item_id");
+
                     b.HasIndex("ProductId", "Status")
                         .HasDatabaseName("ix_reviews_product_id_status");
 
@@ -3123,7 +3439,10 @@ namespace Seramik.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_reviews_user_id_product_id");
 
-                    b.ToTable("reviews", (string)null);
+                    b.ToTable("reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_review_rating_range", "rating >= 1 AND rating <= 5");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Reviews.ReviewImage", b =>
@@ -3192,13 +3511,13 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("normalized_name");
 
                     b.HasKey("Id")
-                        .HasName("pk_asp_net_roles");
+                        .HasName("pk_roles");
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
                         .HasDatabaseName("RoleNameIndex");
 
-                    b.ToTable("AspNetRoles", (string)null);
+                    b.ToTable("roles", (string)null);
                 });
 
             modelBuilder.Entity("Seramik.Infrastructure.Identity.ApplicationUser", b =>
@@ -3216,10 +3535,6 @@ namespace Seramik.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("avatar_storage_key");
-
-                    b.Property<DateOnly?>("BirthDate")
-                        .HasColumnType("date")
-                        .HasColumnName("birth_date");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -3303,7 +3618,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnName("user_name");
 
                     b.HasKey("Id")
-                        .HasName("pk_asp_net_users");
+                        .HasName("pk_users");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -3312,7 +3627,7 @@ namespace Seramik.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -3322,7 +3637,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_role_claims_asp_net_roles_role_id");
+                        .HasConstraintName("fk_role_claims_roles_role_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -3332,7 +3647,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_user_claims_asp_net_users_user_id");
+                        .HasConstraintName("fk_user_claims_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -3342,7 +3657,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_user_logins_asp_net_users_user_id");
+                        .HasConstraintName("fk_user_logins_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -3352,14 +3667,14 @@ namespace Seramik.Infrastructure.Migrations
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_user_roles_asp_net_roles_role_id");
+                        .HasConstraintName("fk_user_roles_roles_role_id");
 
                     b.HasOne("Seramik.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_user_roles_asp_net_users_user_id");
+                        .HasConstraintName("fk_user_roles_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -3369,7 +3684,7 @@ namespace Seramik.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
+                        .HasConstraintName("fk_user_tokens_users_user_id");
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Bookings.AvailabilityException", b =>
@@ -3414,7 +3729,6 @@ namespace Seramik.Infrastructure.Migrations
                         .WithMany("Services")
                         .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_services_locations_location_id");
 
                     b.Navigation("Location");
@@ -3438,7 +3752,6 @@ namespace Seramik.Infrastructure.Migrations
                         .WithMany("Sessions")
                         .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_sessions_locations_location_id");
 
                     b.HasOne("Seramik.Domain.Modules.Bookings.Service", "Service")
@@ -3766,6 +4079,29 @@ namespace Seramik.Infrastructure.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("Seramik.Domain.Modules.Payments.PaymentRefund", b =>
+                {
+                    b.HasOne("Seramik.Domain.Modules.Payments.Payment", "Payment")
+                        .WithMany("Refunds")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_refunds_payments_payment_id");
+
+                    b.Navigation("Payment");
+                });
+
+            modelBuilder.Entity("Seramik.Domain.Modules.Reviews.Review", b =>
+                {
+                    b.HasOne("Seramik.Domain.Modules.Orders.OrderItem", "OrderItem")
+                        .WithMany()
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reviews_order_items_order_item_id");
+
+                    b.Navigation("OrderItem");
+                });
+
             modelBuilder.Entity("Seramik.Domain.Modules.Reviews.ReviewImage", b =>
                 {
                     b.HasOne("Seramik.Domain.Modules.Reviews.Review", "Review")
@@ -3898,6 +4234,8 @@ namespace Seramik.Infrastructure.Migrations
             modelBuilder.Entity("Seramik.Domain.Modules.Payments.Payment", b =>
                 {
                     b.Navigation("Events");
+
+                    b.Navigation("Refunds");
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.Reviews.Review", b =>

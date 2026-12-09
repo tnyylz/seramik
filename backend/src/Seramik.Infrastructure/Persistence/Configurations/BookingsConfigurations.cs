@@ -38,6 +38,7 @@ public class ServiceConfiguration : IEntityTypeConfiguration<Service>
         builder.HasOne(s => s.Location)
             .WithMany(l => l.Services)
             .HasForeignKey(s => s.LocationId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasQueryFilter(s => !s.IsDeleted);
@@ -114,6 +115,7 @@ public class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.HasOne(s => s.Location)
             .WithMany(l => l.Sessions)
             .HasForeignKey(s => s.LocationId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -124,9 +126,13 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Version).IsRowVersion();
-        builder.Property(b => b.GuestEmail).HasMaxLength(256);
-        builder.Property(b => b.GuestName).HasMaxLength(150);
-        builder.Property(b => b.GuestPhone).HasMaxLength(30);
+        builder.Property(b => b.ContactEmail).HasMaxLength(256).IsRequired();
+        builder.Property(b => b.ContactName).HasMaxLength(150).IsRequired();
+        builder.Property(b => b.ContactPhone).HasMaxLength(30).IsRequired();
+        builder.Property(b => b.PriceSnapshot).HasPrecision(12, 2);
+        builder.Property(b => b.DepositAmountSnapshot).HasPrecision(12, 2);
+        builder.Property(b => b.Currency).HasMaxLength(3).IsRequired();
+        builder.Property(b => b.PaymentModeSnapshot).HasConversion<string>().HasMaxLength(50).IsRequired();
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
         builder.Property(b => b.Notes).HasMaxLength(500);
         builder.Property(b => b.CancellationReason).HasMaxLength(500);
@@ -134,10 +140,16 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_booking_party_size_positive", "party_size > 0");
+            t.HasCheckConstraint("CK_booking_price_snapshot_non_negative", "price_snapshot >= 0");
+            t.HasCheckConstraint("CK_booking_deposit_snapshot_non_negative", "deposit_amount_snapshot IS NULL OR deposit_amount_snapshot >= 0");
         });
 
         builder.HasIndex(b => new { b.SessionId, b.Status });
         builder.HasIndex(b => new { b.UserId, b.Status });
+
+        // expires_at üzerinde (status = 'PendingPayment') kısmi indeks
+        builder.HasIndex(b => b.ExpiresAt)
+            .HasFilter("status = 'PendingPayment'");
 
         builder.HasOne(b => b.Session)
             .WithMany(s => s.Bookings)
