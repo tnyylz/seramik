@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { AuthNavStatus } from "./AuthNavStatus";
 
 export async function SiteHeader({ locale }: { locale: string }) {
   const tAnn = await getTranslations({ locale, namespace: "announcement" });
@@ -45,6 +46,7 @@ export async function SiteHeader({ locale }: { locale: string }) {
 
         <div className="flex items-center gap-3 sm:gap-4">
           <LocaleSwitcher currentLocale={locale} />
+          <AuthNavStatus />
 
           <Link
             href="/favoriler"

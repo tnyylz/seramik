@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Serilog;
 using Seramik.Api.Filters;
 using Seramik.Api.Infrastructure;
@@ -84,32 +85,49 @@ try
             : CookieSecurePolicy.Always;
     });
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Kimlik doğrulama / yetkilendirme
-    // TODO Phase 3: ASP.NET Core Identity + Cookie auth eklenecek
-    //   - SignInManager ile controller tabanlı giriş/çıkış
-    //   - Müşteri: 14 gün kayan süre, "beni hatırla" desteği
-    //   - Admin: 30 dk boşta kalma, zorunlu TOTP 2FA
-    //   - HttpOnly + Secure + SameSite=Lax çerez
-    // ─────────────────────────────────────────────────────────────────────────
-    builder.Services.AddAuthentication();
+    // Kimlik doğrulama / yetkilendirme (AddInfrastructure içinde Cookie Auth yapılandırılır)
     builder.Services.AddAuthorization();
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Rate limiting
-    // TODO Phase 3: Giriş, kayıt, şifre sıfırlama, hediye çeki kodu deneme,
-    //   iletişim formu, ödeme başlatma endpoint'leri için rate limit ekle
-    // ─────────────────────────────────────────────────────────────────────────
+    // Rate limiting — auth endpoint'leri için IP bazlı sınır
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.OnRejected = async (ctx, token) =>
+        {
+            ctx.HttpContext.Response.ContentType = "application/problem+json";
+            await ctx.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Çok fazla istek",
+                Detail = "Kısa süre içinde çok fazla deneme yaptınız. Lütfen biraz bekleyin."
+            }, token);
+        };
+
+        options.AddPolicy("auth", httpContext =>
+        {
+            var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var limit = cfg.GetValue("Auth:RateLimitPermitCount", 10);
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: ip,
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+        });
+    });
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Controller — antiforgery global filtre ile
-    // POST/PUT/PATCH/DELETE isteklerinde otomatik antiforgery doğrulaması;
-    // GET/HEAD/OPTIONS isteklerinde tetiklenmez
+    // Controller — antiforgery, FluentValidation ve Admin 2FA filtreleri
     // ─────────────────────────────────────────────────────────────────────────
     builder.Services.AddControllers(opts =>
     {
-        opts.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+        opts.Filters.Add<AntiforgeryValidationFilter>();
         opts.Filters.Add<FluentValidationFilter>();
+        opts.Filters.Add<AdminTwoFactorRequirementFilter>();
     })
     .AddJsonOptions(opts =>
     {
@@ -137,7 +155,7 @@ try
     // Uygulama ve Altyapı servisleri
     // ─────────────────────────────────────────────────────────────────────────
     builder.Services.AddApplication();
-    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
     // ─────────────────────────────────────────────────────────────────────────
     // Storage:RootPath zorunlu doğrulama — eksikse uygulama başlamaz
@@ -211,6 +229,7 @@ try
     });
 
     app.UseCors();
+    app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
 
@@ -268,3 +287,5 @@ finally
 {
     await Log.CloseAndFlushAsync();
 }
+
+public partial class Program { }

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { notFound } from "next/navigation";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import "../globals.css";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -97,7 +98,7 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${playfair.variable} ${inter.variable}`}>
       <body>
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <QueryProvider>{children}</QueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>
