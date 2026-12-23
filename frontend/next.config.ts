@@ -55,16 +55,19 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=()",
           },
-          // CSP Report-Only — Phase 9'da Content-Security-Policy'e taşınacak
+          // Zorunlu CSP (Phase 9)
           {
-            key: "Content-Security-Policy-Report-Only",
+            key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Next.js dev için; prod'da kısıtlanacak
+              process.env.NODE_ENV === "production"
+                ? "script-src 'self' 'unsafe-inline' https://*.iyzipay.com"
+                : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.iyzipay.com",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              "img-src 'self' data: blob: https://*.iyzipay.com",
               "font-src 'self'",
-              "connect-src 'self'",
+              "connect-src 'self' https://*.iyzipay.com",
+              "frame-src 'self' https://*.iyzipay.com",
               "frame-ancestors 'none'",
             ].join("; "),
           },

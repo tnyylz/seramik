@@ -26,41 +26,32 @@ const inter = Inter({
 /* ─────────────────────────────────────────────────────────────────────────────
    Metadata
    ─────────────────────────────────────────────────────────────────────────── */
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "meta" });
-
-  return {
-    title: {
-      template: `%s | ${t("siteName")}`,
-      default: t("siteName"),
+export const metadata: Metadata = {
+  title: {
+    template: "%s | Toprak & Sır",
+    default: "Toprak & Sır",
+  },
+  description: "El yapımı seramik ürünleri, atölye deneyimleri ve kişiye özel tasarımlar.",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ),
+  alternates: {
+    canonical: "/",
+    languages: {
+      tr: "/tr",
+      en: "/en",
     },
-    description: t("siteDescription"),
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-    ),
-    alternates: {
-      canonical: "/",
-      languages: {
-        tr: "/tr",
-        en: "/en",
-      },
-    },
-    openGraph: {
-      type: "website",
-      locale: locale === "en" ? "en_US" : "tr_TR",
-      siteName: t("siteName"),
-    },
-    robots: {
-      index: true,
-      follow: true,
-    },
-  };
-}
+  },
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    siteName: "Toprak & Sır",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Statik locale parametreleri — derleme zamanı bilinir

@@ -17,6 +17,7 @@ export default function LoginPage() {
 
   const [serverError, setServerError] = useState<string | null>(null);
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
 
@@ -133,11 +134,20 @@ export default function LoginPage() {
 
           <div>
             <label className="block text-sm font-sans text-text mb-1">{t("password")}</label>
-            <input
-              type="password"
-              {...register("password")}
-              className="w-full px-3.5 py-2.5 rounded-md border border-sage/50 bg-background focus:outline-none focus:border-primary"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                {...register("password")}
+                className="w-full px-3.5 py-2.5 pr-16 rounded-md border border-sage/50 bg-background focus:outline-none focus:border-primary"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-secondary hover:text-primary cursor-pointer"
+              >
+                {showPassword ? (locale === "en" ? "Hide" : "Gizle") : (locale === "en" ? "Show" : "Göster")}
+              </button>
+            </div>
             {errors.password && (
               <p className="text-xs text-accent-dark mt-1">{errors.password.message}</p>
             )}

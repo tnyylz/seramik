@@ -115,6 +115,12 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         // btree_gist extension for PostgreSQL exclusion constraint
         builder.HasPostgresExtension("btree_gist");
 
+        // Sipariş, özel talep, teklif ve randevu numarası sıraları
+        builder.HasSequence<long>("order_number_seq").StartsAt(1).IncrementsBy(1);
+        builder.HasSequence<long>("custom_order_number_seq").StartsAt(1).IncrementsBy(1);
+        builder.HasSequence<long>("quote_number_seq").StartsAt(1).IncrementsBy(1);
+        builder.HasSequence<long>("booking_number_seq").StartsAt(1).IncrementsBy(1);
+
         // Tüm entity konfigürasyonlarını yükle
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 

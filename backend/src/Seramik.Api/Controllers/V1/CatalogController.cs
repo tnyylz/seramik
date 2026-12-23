@@ -57,4 +57,14 @@ public sealed class CatalogController : ControllerBase
 
         return Ok(product);
     }
+
+    [HttpGet("products/{id:guid}/recommendations")]
+    public async Task<ActionResult<ProductRecommendationsDto>> GetProductRecommendations(
+        Guid id,
+        [FromQuery] string locale = "tr",
+        CancellationToken ct = default)
+    {
+        var result = await _catalogService.GetProductRecommendationsAsync(id, locale, ct);
+        return Ok(result);
+    }
 }

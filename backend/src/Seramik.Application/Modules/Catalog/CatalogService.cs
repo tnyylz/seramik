@@ -149,41 +149,123 @@ public sealed class CatalogService : ICatalogService
                     .ThenInclude(c => c.Translations)
                 .ToListAsync(token);
 
-            var productIds = products.Select(p => p.Id).ToList();
-            var stockByProduct = await _db.StockItems
-                .AsNoTracking()
-                .Where(s => s.ProductId != null && productIds.Contains(s.ProductId.Value))
-                .GroupBy(s => s.ProductId!.Value)
-                .Select(g => new
-                {
-                    ProductId = g.Key,
-                    Available = g.Sum(x => x.QuantityOnHand - x.QuantityReserved)
-                })
-                .ToDictionaryAsync(x => x.ProductId, x => Math.Max(0, x.Available), token);
-
-            var items = products.Select(p =>
-            {
-                var pTr = PickProductTranslation(p.Translations, normalizedLocale);
-                var cTr = PickCategoryTranslation(p.Category.Translations, normalizedLocale);
-                var primaryImg = p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).FirstOrDefault();
-
-                return new ProductListItemDto(
-                    p.Id,
-                    pTr?.Name ?? string.Empty,
-                    pTr?.Slug ?? string.Empty,
-                    p.ProductType,
-                    p.PreOrderEnabled,
-                    p.EstimatedProductionDays,
-                    p.BasePrice,
-                    p.Currency,
-                    stockByProduct.GetValueOrDefault(p.Id, 0),
-                    cTr?.Name ?? string.Empty,
-                    cTr?.Slug ?? string.Empty,
-                    primaryImg is null ? null : MapImage(primaryImg, normalizedLocale));
-            }).ToList();
+            var items = await MapProductsToListItemsAsync(products, normalizedLocale, token);
 
             return new PagedResult<ProductListItemDto>(items, totalCount, query.Page, query.PageSize);
         }, ListCacheTtl, ct);
+    }
+
+    public async Task<ProductRecommendationsDto> GetProductRecommendationsAsync(
+        Guid productId,
+        string locale = "tr",
+        CancellationToken ct = default)
+    {
+        var normalizedLocale = NormalizeLocale(locale);
+        var categoryId = await _db.Products
+            .AsNoTracking()
+            .Where(p => p.Id == productId && p.IsActive)
+            .Select(p => (Guid?)p.CategoryId)
+            .FirstOrDefaultAsync(ct);
+
+        if (categoryId is null)
+        {
+            return new ProductRecommendationsDto([], []);
+        }
+
+        var similarProducts = await _db.Products
+            .AsNoTracking()
+            .Where(p => p.Id != productId && p.IsActive && p.Category.IsActive && p.CategoryId == categoryId.Value)
+            .OrderBy(p => p.SortOrder)
+            .ThenByDescending(p => p.CreatedAt)
+            .Take(4)
+            .Include(p => p.Translations)
+            .Include(p => p.Images)
+            .Include(p => p.Category)
+                .ThenInclude(c => c.Translations)
+            .ToListAsync(ct);
+
+        var orderIdsWithProduct = _db.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.ProductId == productId)
+            .Select(oi => oi.OrderId);
+
+        var alsoBoughtIds = await _db.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.ProductId != null
+                         && oi.ProductId != productId
+                         && orderIdsWithProduct.Contains(oi.OrderId)
+                         && oi.Order.Status != Domain.Modules.Orders.OrderStatus.Cancelled)
+            .GroupBy(oi => oi.ProductId!.Value)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .Take(4)
+            .ToListAsync(ct);
+
+        var alsoBoughtProducts = alsoBoughtIds.Count > 0
+            ? await _db.Products
+                .AsNoTracking()
+                .Where(p => alsoBoughtIds.Contains(p.Id) && p.IsActive && p.Category.IsActive)
+                .Include(p => p.Translations)
+                .Include(p => p.Images)
+                .Include(p => p.Category)
+                    .ThenInclude(c => c.Translations)
+                .ToListAsync(ct)
+            : [];
+
+        var alsoBoughtOrdered = alsoBoughtIds
+            .Select(id => alsoBoughtProducts.FirstOrDefault(p => p.Id == id))
+            .Where(p => p is not null)
+            .Cast<Product>()
+            .ToList();
+
+        var similarDtos = await MapProductsToListItemsAsync(similarProducts, normalizedLocale, ct);
+        var alsoBoughtDtos = await MapProductsToListItemsAsync(alsoBoughtOrdered, normalizedLocale, ct);
+
+        return new ProductRecommendationsDto(similarDtos, alsoBoughtDtos);
+    }
+
+    private async Task<List<ProductListItemDto>> MapProductsToListItemsAsync(
+        IReadOnlyList<Product> products,
+        string normalizedLocale,
+        CancellationToken ct)
+    {
+        if (products.Count == 0)
+        {
+            return [];
+        }
+
+        var productIds = products.Select(p => p.Id).ToList();
+        var stockByProduct = await _db.StockItems
+            .AsNoTracking()
+            .Where(s => s.ProductId != null && productIds.Contains(s.ProductId.Value))
+            .GroupBy(s => s.ProductId!.Value)
+            .Select(g => new
+            {
+                ProductId = g.Key,
+                Available = g.Sum(x => x.QuantityOnHand - x.QuantityReserved)
+            })
+            .ToDictionaryAsync(x => x.ProductId, x => Math.Max(0, x.Available), ct);
+
+        return products.Select(p =>
+        {
+            var pTr = PickProductTranslation(p.Translations, normalizedLocale);
+            var cTr = PickCategoryTranslation(p.Category.Translations, normalizedLocale);
+            var primaryImg = p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).FirstOrDefault();
+
+            return new ProductListItemDto(
+                p.Id,
+                pTr?.Name ?? string.Empty,
+                pTr?.Slug ?? string.Empty,
+                p.ProductType,
+                p.PreOrderEnabled,
+                p.EstimatedProductionDays,
+                p.BasePrice,
+                p.Currency,
+                stockByProduct.GetValueOrDefault(p.Id, 0),
+                cTr?.Name ?? string.Empty,
+                cTr?.Slug ?? string.Empty,
+                primaryImg is null ? null : MapImage(primaryImg, normalizedLocale));
+        }).ToList();
     }
 
     public async Task<ProductDetailDto?> GetProductBySlugAsync(string slug, string locale = "tr", CancellationToken ct = default)
@@ -401,6 +483,8 @@ public sealed class CatalogService : ICatalogService
     {
         var product = await _db.Products
             .Include(p => p.Translations)
+            .Include(p => p.ProductTags)
+            .Include(p => p.CollectionProducts)
             .FirstOrDefaultAsync(p => p.Id == id, ct)
             ?? throw new KeyNotFoundException("Ürün bulunamadı.");
 
@@ -436,6 +520,30 @@ public sealed class CatalogService : ICatalogService
                 existing.Description = t.Description;
                 existing.MetaTitle = t.MetaTitle;
                 existing.MetaDescription = t.MetaDescription;
+            }
+        }
+
+        if (request.TagIds is not null)
+        {
+            var targetTags = request.TagIds.Distinct().ToHashSet();
+            var toRemove = product.ProductTags.Where(pt => !targetTags.Contains(pt.TagId)).ToList();
+            foreach (var r in toRemove) product.ProductTags.Remove(r);
+            var existingTags = product.ProductTags.Select(pt => pt.TagId).ToHashSet();
+            foreach (var tid in targetTags.Where(tid => !existingTags.Contains(tid)))
+            {
+                product.ProductTags.Add(new ProductTag { TagId = tid });
+            }
+        }
+
+        if (request.CollectionIds is not null)
+        {
+            var targetCols = request.CollectionIds.Distinct().ToHashSet();
+            var toRemove = product.CollectionProducts.Where(cp => !targetCols.Contains(cp.CollectionId)).ToList();
+            foreach (var r in toRemove) product.CollectionProducts.Remove(r);
+            var existingCols = product.CollectionProducts.Select(cp => cp.CollectionId).ToHashSet();
+            foreach (var cid in targetCols.Where(cid => !existingCols.Contains(cid)))
+            {
+                product.CollectionProducts.Add(new CollectionProduct { CollectionId = cid });
             }
         }
 
@@ -622,8 +730,568 @@ public sealed class CatalogService : ICatalogService
             ActorId = actorId
         });
 
+        // Stok pozitifse "gelince haber ver" abonelerine tek seferlik bildirim kuyruğa al
+        if (stockItem.QuantityOnHand - stockItem.QuantityReserved > 0)
+        {
+            var subs = await _db.BackInStockSubscriptions
+                .Where(s => s.ProductId == request.ProductId &&
+                            (s.ProductVariantId == null || s.ProductVariantId == request.ProductVariantId) &&
+                            !s.IsNotified)
+                .ToListAsync(ct);
+
+            if (subs.Count > 0)
+            {
+                var prodName = await _db.ProductTranslations.AsNoTracking()
+                    .Where(t => t.ProductId == request.ProductId && t.Locale == "tr")
+                    .Select(t => t.Name)
+                    .FirstOrDefaultAsync(ct) ?? "Ürün";
+
+                var now = DateTimeOffset.UtcNow;
+                foreach (var sub in subs)
+                {
+                    sub.IsNotified = true;
+                    sub.NotifiedAt = now;
+                    if (!string.IsNullOrWhiteSpace(sub.GuestEmail))
+                    {
+                        _db.EmailOutboxes.Add(new Domain.Modules.Notifications.EmailOutbox
+                        {
+                            ToAddress = sub.GuestEmail,
+                            Subject = $"Tekrar Stokta: {prodName}",
+                            HtmlBody = $"<p>Merhaba,</p><p>Takip ettiğiniz <strong>{prodName}</strong> yeniden stoğa girmiştir.</p><p>Toprak &amp; Sır</p>",
+                            PlainTextBody = $"Takip ettiğiniz {prodName} yeniden stoğa girmiştir."
+                        });
+                    }
+                }
+            }
+        }
+
         await _db.SaveChangesAsync(ct);
         await InvalidateCatalogCacheAsync(ct);
+    }
+
+    // --- Admin Queries & Extended CRUD ---
+
+    public async Task<PagedResult<AdminProductListItemDto>> GetAdminProductsAsync(
+        AdminProductQueryParameters query,
+        CancellationToken ct = default)
+    {
+        var page = Math.Max(1, query.Page);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+
+        var q = _db.Products.AsNoTracking()
+            .Include(p => p.Translations)
+            .Include(p => p.Category).ThenInclude(c => c.Translations)
+            .Include(p => p.Variants)
+            .Include(p => p.Images)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim().ToLowerInvariant();
+            q = q.Where(p =>
+                p.Translations.Any(t => t.Name.ToLower().Contains(term) || t.Slug.ToLower().Contains(term)) ||
+                p.Variants.Any(v => v.Sku.ToLower().Contains(term)));
+        }
+
+        if (query.CategoryId.HasValue)
+        {
+            q = q.Where(p => p.CategoryId == query.CategoryId.Value);
+        }
+
+        if (query.ProductType.HasValue)
+        {
+            q = q.Where(p => p.ProductType == query.ProductType.Value);
+        }
+
+        if (query.IsActive.HasValue)
+        {
+            q = q.Where(p => p.IsActive == query.IsActive.Value);
+        }
+
+        var desc = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        q = (query.SortBy?.ToLowerInvariant()) switch
+        {
+            "price" => desc ? q.OrderByDescending(p => p.BasePrice) : q.OrderBy(p => p.BasePrice),
+            "newest" => desc ? q.OrderByDescending(p => p.CreatedAt) : q.OrderBy(p => p.CreatedAt),
+            "name" => desc
+                ? q.OrderByDescending(p => p.Translations.Where(t => t.Locale == "tr").Select(t => t.Name).FirstOrDefault())
+                : q.OrderBy(p => p.Translations.Where(t => t.Locale == "tr").Select(t => t.Name).FirstOrDefault()),
+            _ => desc ? q.OrderByDescending(p => p.SortOrder).ThenByDescending(p => p.CreatedAt)
+                      : q.OrderBy(p => p.SortOrder).ThenByDescending(p => p.CreatedAt)
+        };
+
+        var total = await q.CountAsync(ct);
+        var products = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+
+        var productIds = products.Select(p => p.Id).ToList();
+        var stockRows = await _db.StockItems.AsNoTracking()
+            .Where(s => s.ProductId.HasValue && productIds.Contains(s.ProductId.Value))
+            .ToListAsync(ct);
+
+        var items = products.Select(p =>
+        {
+            var tr = PickProductTranslation(p.Translations, "tr");
+            var catTr = PickCategoryTranslation(p.Category.Translations, "tr");
+            var pStocks = stockRows.Where(s => s.ProductId == p.Id).ToList();
+            var available = pStocks.Sum(s => Math.Max(0, s.QuantityOnHand - s.QuantityReserved));
+            var reserved = pStocks.Sum(s => s.QuantityReserved);
+            var primaryImg = p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).FirstOrDefault();
+
+            return new AdminProductListItemDto(
+                p.Id,
+                tr?.Name ?? "-",
+                tr?.Slug ?? "-",
+                p.ProductType,
+                p.PreOrderEnabled,
+                p.BasePrice,
+                p.Currency,
+                p.IsActive,
+                p.SortOrder,
+                p.CategoryId,
+                catTr?.Name ?? "-",
+                available,
+                reserved,
+                p.Variants.Count,
+                primaryImg is not null ? _imageStorage.GetUrl(primaryImg.StorageKey, ImageSize.Small) : null);
+        }).ToList();
+
+        return new PagedResult<AdminProductListItemDto>(items, total, page, pageSize);
+    }
+
+    public async Task<AdminProductDetailDto?> GetAdminProductByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var product = await _db.Products.AsNoTracking()
+            .Include(p => p.Translations)
+            .Include(p => p.Variants)
+            .Include(p => p.Images)
+            .Include(p => p.ProductTags)
+            .Include(p => p.CollectionProducts)
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
+        if (product is null) return null;
+
+        var stockItems = await _db.StockItems.AsNoTracking()
+            .Where(s => s.ProductId == id)
+            .ToListAsync(ct);
+
+        var baseStock = stockItems.FirstOrDefault(s => s.ProductVariantId == null);
+
+        var variants = product.Variants
+            .OrderBy(v => v.SortOrder)
+            .Select(v =>
+            {
+                var vStock = stockItems.FirstOrDefault(s => s.ProductVariantId == v.Id);
+                var avail = vStock is not null ? Math.Max(0, vStock.QuantityOnHand - vStock.QuantityReserved) : 0;
+                return new ProductVariantDto(v.Id, v.Sku, v.OptionName, v.OptionValue, v.Price, v.Currency, avail, v.IsActive, v.SortOrder);
+            }).ToList();
+
+        var images = product.Images
+            .OrderBy(i => i.SortOrder)
+            .Select(i => new AdminProductImageDto(
+                i.Id,
+                i.StorageKey,
+                _imageStorage.GetUrl(i.StorageKey, ImageSize.Small),
+                _imageStorage.GetUrl(i.StorageKey, ImageSize.Medium),
+                i.Width,
+                i.Height,
+                i.AltTextTr,
+                i.AltTextEn,
+                i.SortOrder,
+                i.IsPrimary,
+                i.ProductVariantId))
+            .ToList();
+
+        return new AdminProductDetailDto(
+            product.Id,
+            product.CategoryId,
+            product.ProductType,
+            product.PreOrderEnabled,
+            product.EstimatedProductionDays,
+            product.BasePrice,
+            product.Currency,
+            product.SortOrder,
+            product.IsActive,
+            baseStock?.QuantityOnHand ?? 0,
+            baseStock?.QuantityReserved ?? 0,
+            product.Translations.Select(t => new TranslationInputDto(t.Locale, t.Name, t.Slug, t.Description, t.MetaTitle, t.MetaDescription)).ToList(),
+            product.ProductTags.Select(pt => pt.TagId).ToList(),
+            product.CollectionProducts.Select(cp => cp.CollectionId).ToList(),
+            variants,
+            images);
+    }
+
+    public async Task<AdminProductImageDto> UpdateProductImageAsync(
+        Guid productId,
+        Guid imageId,
+        UpdateProductImageRequest request,
+        CancellationToken ct = default)
+    {
+        var images = await _db.ProductImages
+            .Where(i => i.ProductId == productId)
+            .ToListAsync(ct);
+
+        var target = images.FirstOrDefault(i => i.Id == imageId)
+            ?? throw new KeyNotFoundException("Görsel bulunamadı.");
+
+        if (request.IsPrimary)
+        {
+            foreach (var img in images.Where(i => i.Id != imageId && i.IsPrimary))
+            {
+                img.IsPrimary = false;
+            }
+        }
+
+        target.AltTextTr = request.AltTextTr;
+        target.AltTextEn = request.AltTextEn;
+        target.SortOrder = request.SortOrder;
+        target.IsPrimary = request.IsPrimary;
+        target.ProductVariantId = request.ProductVariantId;
+
+        await _db.SaveChangesAsync(ct);
+        await InvalidateCatalogCacheAsync(ct);
+
+        return new AdminProductImageDto(
+            target.Id,
+            target.StorageKey,
+            _imageStorage.GetUrl(target.StorageKey, ImageSize.Small),
+            _imageStorage.GetUrl(target.StorageKey, ImageSize.Medium),
+            target.Width,
+            target.Height,
+            target.AltTextTr,
+            target.AltTextEn,
+            target.SortOrder,
+            target.IsPrimary,
+            target.ProductVariantId);
+    }
+
+    public async Task ReorderProductImagesAsync(Guid productId, IReadOnlyList<Guid> imageIds, CancellationToken ct = default)
+    {
+        var images = await _db.ProductImages
+            .Where(i => i.ProductId == productId)
+            .ToListAsync(ct);
+
+        for (var idx = 0; idx < imageIds.Count; idx++)
+        {
+            var img = images.FirstOrDefault(i => i.Id == imageIds[idx]);
+            if (img is not null)
+            {
+                img.SortOrder = idx;
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
+        await InvalidateCatalogCacheAsync(ct);
+    }
+
+    public async Task<PagedResult<AdminCategoryDto>> GetAdminCategoriesAsync(
+        string? search,
+        bool? isActive,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var q = _db.Categories.AsNoTracking()
+            .Include(c => c.Translations)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            q = q.Where(c => c.Translations.Any(t => t.Name.ToLower().Contains(term) || t.Slug.ToLower().Contains(term)));
+        }
+
+        if (isActive.HasValue)
+        {
+            q = q.Where(c => c.IsActive == isActive.Value);
+        }
+
+        q = q.OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt);
+        var total = await q.CountAsync(ct);
+        var categories = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+
+        var catIds = categories.Select(c => c.Id).ToList();
+        var counts = await _db.Products.AsNoTracking()
+            .Where(p => catIds.Contains(p.CategoryId))
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        var items = categories.Select(c => new AdminCategoryDto(
+            c.Id,
+            c.ParentCategoryId,
+            c.ImageStorageKey,
+            c.SortOrder,
+            c.IsActive,
+            counts.GetValueOrDefault(c.Id, 0),
+            c.Translations.Select(t => new TranslationInputDto(t.Locale, t.Name, t.Slug, t.Description, t.MetaTitle, t.MetaDescription)).ToList()
+        )).ToList();
+
+        return new PagedResult<AdminCategoryDto>(items, total, page, pageSize);
+    }
+
+    public async Task<AdminCategoryDto?> GetAdminCategoryByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var c = await _db.Categories.AsNoTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+        if (c is null) return null;
+
+        var count = await _db.Products.AsNoTracking().CountAsync(p => p.CategoryId == id, ct);
+        return new AdminCategoryDto(
+            c.Id,
+            c.ParentCategoryId,
+            c.ImageStorageKey,
+            c.SortOrder,
+            c.IsActive,
+            count,
+            c.Translations.Select(t => new TranslationInputDto(t.Locale, t.Name, t.Slug, t.Description, t.MetaTitle, t.MetaDescription)).ToList());
+    }
+
+    public async Task<PagedResult<AdminCollectionDto>> GetAdminCollectionsAsync(
+        string? search,
+        bool? isActive,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var q = _db.Collections.AsNoTracking()
+            .Include(c => c.Translations)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            q = q.Where(c => c.Slug.ToLower().Contains(term) || c.Translations.Any(t => t.Name.ToLower().Contains(term)));
+        }
+
+        if (isActive.HasValue)
+        {
+            q = q.Where(c => c.IsActive == isActive.Value);
+        }
+
+        q = q.OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt);
+        var total = await q.CountAsync(ct);
+        var collections = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+
+        var colIds = collections.Select(c => c.Id).ToList();
+        var counts = await _db.CollectionProducts.AsNoTracking()
+            .Where(cp => colIds.Contains(cp.CollectionId))
+            .GroupBy(cp => cp.CollectionId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        var items = collections.Select(c => new AdminCollectionDto(
+            c.Id,
+            c.Slug,
+            c.SortOrder,
+            c.IsActive,
+            counts.GetValueOrDefault(c.Id, 0),
+            c.Translations.Select(t => new CollectionTranslationInputDto(t.Locale, t.Name, t.Description)).ToList()
+        )).ToList();
+
+        return new PagedResult<AdminCollectionDto>(items, total, page, pageSize);
+    }
+
+    public async Task<AdminCollectionDto?> GetAdminCollectionByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var c = await _db.Collections.AsNoTracking()
+            .Include(x => x.Translations)
+            .FirstOrDefaultAsync(x => x.Id == id, ct);
+
+        if (c is null) return null;
+
+        var count = await _db.CollectionProducts.AsNoTracking().CountAsync(cp => cp.CollectionId == id, ct);
+        return new AdminCollectionDto(
+            c.Id,
+            c.Slug,
+            c.SortOrder,
+            c.IsActive,
+            count,
+            c.Translations.Select(t => new CollectionTranslationInputDto(t.Locale, t.Name, t.Description)).ToList());
+    }
+
+    public async Task<Guid> CreateCollectionAsync(UpsertCollectionRequest request, CancellationToken ct = default)
+    {
+        var collection = new Collection
+        {
+            Slug = request.Slug.Trim().ToLowerInvariant(),
+            SortOrder = request.SortOrder,
+            IsActive = request.IsActive,
+            Translations = request.Translations.Select(t => new CollectionTranslation
+            {
+                Locale = t.Locale.ToLowerInvariant(),
+                Name = t.Name.Trim(),
+                Description = t.Description
+            }).ToList()
+        };
+
+        _db.Collections.Add(collection);
+        await _db.SaveChangesAsync(ct);
+        await InvalidateCatalogCacheAsync(ct);
+        return collection.Id;
+    }
+
+    public async Task UpdateCollectionAsync(Guid id, UpsertCollectionRequest request, CancellationToken ct = default)
+    {
+        var collection = await _db.Collections
+            .Include(c => c.Translations)
+            .FirstOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new KeyNotFoundException("Koleksiyon bulunamadı.");
+
+        collection.Slug = request.Slug.Trim().ToLowerInvariant();
+        collection.SortOrder = request.SortOrder;
+        collection.IsActive = request.IsActive;
+
+        foreach (var t in request.Translations)
+        {
+            var locale = t.Locale.ToLowerInvariant();
+            var existing = collection.Translations.FirstOrDefault(x => x.Locale == locale);
+            if (existing is null)
+            {
+                collection.Translations.Add(new CollectionTranslation
+                {
+                    Locale = locale,
+                    Name = t.Name.Trim(),
+                    Description = t.Description
+                });
+            }
+            else
+            {
+                existing.Name = t.Name.Trim();
+                existing.Description = t.Description;
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
+        await InvalidateCatalogCacheAsync(ct);
+    }
+
+    public async Task DeleteCollectionAsync(Guid id, CancellationToken ct = default)
+    {
+        var collection = await _db.Collections.FindAsync([id], ct)
+            ?? throw new KeyNotFoundException("Koleksiyon bulunamadı.");
+        collection.IsDeleted = true;
+        collection.IsActive = false;
+        await _db.SaveChangesAsync(ct);
+        await InvalidateCatalogCacheAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<TagDto>> GetTagsAsync(CancellationToken ct = default)
+    {
+        return await _db.Tags.AsNoTracking()
+            .OrderBy(t => t.Name)
+            .Select(t => new TagDto(t.Id, t.Name, t.Slug))
+            .ToListAsync(ct);
+    }
+
+    public async Task<PagedResult<AdminStockItemDto>> GetAdminStockAsync(
+        string? search,
+        bool lowStockOnly = false,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var q = from s in _db.StockItems.AsNoTracking()
+                join p in _db.Products.AsNoTracking() on s.ProductId equals p.Id
+                select new
+                {
+                    s.Id,
+                    ProductId = p.Id,
+                    s.ProductVariantId,
+                    ProductNameTr = p.Translations.Where(t => t.Locale == "tr").Select(t => t.Name).FirstOrDefault()
+                                    ?? p.Translations.Select(t => t.Name).FirstOrDefault() ?? "-",
+                    VariantLabel = s.ProductVariantId.HasValue
+                        ? _db.ProductVariants.Where(v => v.Id == s.ProductVariantId.Value).Select(v => v.OptionName + ": " + v.OptionValue).FirstOrDefault()
+                        : null,
+                    Sku = s.ProductVariantId.HasValue
+                        ? _db.ProductVariants.Where(v => v.Id == s.ProductVariantId.Value).Select(v => v.Sku).FirstOrDefault()
+                        : null,
+                    p.ProductType,
+                    s.QuantityOnHand,
+                    s.QuantityReserved
+                };
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            q = q.Where(x => x.ProductNameTr.ToLower().Contains(term) || (x.Sku != null && x.Sku.ToLower().Contains(term)));
+        }
+
+        if (lowStockOnly)
+        {
+            q = q.Where(x => (x.QuantityOnHand - x.QuantityReserved) <= 3);
+        }
+
+        var total = await q.CountAsync(ct);
+        var rows = await q
+            .OrderBy(x => x.QuantityOnHand - x.QuantityReserved)
+            .ThenBy(x => x.ProductNameTr)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        var items = rows.Select(x => new AdminStockItemDto(
+            x.Id,
+            x.ProductId,
+            x.ProductVariantId,
+            x.ProductNameTr,
+            x.VariantLabel,
+            x.Sku,
+            x.ProductType,
+            x.QuantityOnHand,
+            x.QuantityReserved,
+            Math.Max(0, x.QuantityOnHand - x.QuantityReserved))).ToList();
+
+        return new PagedResult<AdminStockItemDto>(items, total, page, pageSize);
+    }
+
+    public async Task<PagedResult<StockMovementDto>> GetStockMovementsAsync(
+        Guid? productId,
+        Guid? productVariantId,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var q = _db.StockMovements.AsNoTracking().AsQueryable();
+
+        if (productId.HasValue)
+        {
+            var stockIds = _db.StockItems.AsNoTracking()
+                .Where(s => s.ProductId == productId.Value && (!productVariantId.HasValue || s.ProductVariantId == productVariantId.Value))
+                .Select(s => s.Id);
+            q = q.Where(m => stockIds.Contains(m.StockItemId));
+        }
+
+        var total = await q.CountAsync(ct);
+        var items = await q
+            .OrderByDescending(m => m.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(m => new StockMovementDto(
+                m.Id,
+                m.StockItemId,
+                m.MovementType.ToString(),
+                m.Quantity,
+                m.ReferenceType,
+                m.Note,
+                m.ActorId,
+                m.CreatedAt))
+            .ToListAsync(ct);
+
+        return new PagedResult<StockMovementDto>(items, total, page, pageSize);
     }
 
     // --- Helpers ---

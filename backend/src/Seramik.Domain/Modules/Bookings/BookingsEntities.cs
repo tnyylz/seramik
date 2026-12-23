@@ -70,8 +70,10 @@ public class ServiceTranslation : BaseEntity
 
     public string Locale { get; set; } = "tr";
     public string Name { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? MetaTitle { get; set; }
+    public string? MetaDescription { get; set; }
 }
 
 public class AvailabilityRule : BaseEntity
@@ -119,6 +121,8 @@ public class Session : BaseEntity, IConcurrentEntity
 
 public class Booking : BaseEntity, IConcurrentEntity
 {
+    public string ReferenceCode { get; set; } = string.Empty;
+
     public Guid SessionId { get; set; }
     public Session Session { get; set; } = null!;
 
@@ -141,8 +145,9 @@ public class Booking : BaseEntity, IConcurrentEntity
     public bool DepositPaid { get; set; }
     public string? Notes { get; set; }
 
-    // PendingPayment hold süresi
+    // PendingPayment hold süresi ve hatırlatma zamanı
     public DateTimeOffset? ExpiresAt { get; set; }
+    public DateTimeOffset? ReminderSentAt { get; set; }
 
     public DateTimeOffset? CancelledAt { get; set; }
     public string? CancellationReason { get; set; }

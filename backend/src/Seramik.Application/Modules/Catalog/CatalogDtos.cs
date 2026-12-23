@@ -105,6 +105,11 @@ public sealed record ProductQueryParameters(
     int PageSize = 12
 );
 
+public sealed record ProductRecommendationsDto(
+    IReadOnlyList<ProductListItemDto> SimilarProducts,
+    IReadOnlyList<ProductListItemDto> AlsoBoughtProducts
+);
+
 // --- Admin Write DTOs ---
 
 public sealed record TranslationInputDto(
@@ -155,4 +160,142 @@ public sealed record AdjustStockRequest(
     Guid? ProductVariantId,
     int QuantityDelta,
     string? Note
+);
+
+// --- Admin Read & Management DTOs ---
+
+public sealed record AdminProductQueryParameters(
+    string? Search = null,
+    Guid? CategoryId = null,
+    ProductType? ProductType = null,
+    bool? IsActive = null,
+    string? SortBy = "sort_order",
+    string? SortDir = "asc",
+    int Page = 1,
+    int PageSize = 20
+);
+
+public sealed record AdminProductListItemDto(
+    Guid Id,
+    string NameTr,
+    string SlugTr,
+    ProductType ProductType,
+    bool PreOrderEnabled,
+    decimal BasePrice,
+    string Currency,
+    bool IsActive,
+    int SortOrder,
+    Guid CategoryId,
+    string CategoryNameTr,
+    int AvailableStock,
+    int ReservedStock,
+    int VariantCount,
+    string? ThumbnailUrl
+);
+
+public sealed record AdminProductImageDto(
+    Guid Id,
+    string StorageKey,
+    string Url400,
+    string Url800,
+    int Width,
+    int Height,
+    string? AltTextTr,
+    string? AltTextEn,
+    int SortOrder,
+    bool IsPrimary,
+    Guid? ProductVariantId
+);
+
+public sealed record AdminProductDetailDto(
+    Guid Id,
+    Guid CategoryId,
+    ProductType ProductType,
+    bool PreOrderEnabled,
+    int? EstimatedProductionDays,
+    decimal BasePrice,
+    string Currency,
+    int SortOrder,
+    bool IsActive,
+    int StockOnHand,
+    int StockReserved,
+    IReadOnlyList<TranslationInputDto> Translations,
+    IReadOnlyList<Guid> TagIds,
+    IReadOnlyList<Guid> CollectionIds,
+    IReadOnlyList<ProductVariantDto> Variants,
+    IReadOnlyList<AdminProductImageDto> Images
+);
+
+public sealed record UpdateProductImageRequest(
+    string? AltTextTr,
+    string? AltTextEn,
+    int SortOrder,
+    bool IsPrimary,
+    Guid? ProductVariantId
+);
+
+public sealed record ReorderProductImagesRequest(
+    IReadOnlyList<Guid> ImageIds
+);
+
+public sealed record AdminCategoryDto(
+    Guid Id,
+    Guid? ParentCategoryId,
+    string? ImageStorageKey,
+    int SortOrder,
+    bool IsActive,
+    int ProductCount,
+    IReadOnlyList<TranslationInputDto> Translations
+);
+
+public sealed record CollectionTranslationInputDto(
+    string Locale,
+    string Name,
+    string? Description
+);
+
+public sealed record UpsertCollectionRequest(
+    string Slug,
+    int SortOrder,
+    bool IsActive,
+    IReadOnlyList<CollectionTranslationInputDto> Translations
+);
+
+public sealed record AdminCollectionDto(
+    Guid Id,
+    string Slug,
+    int SortOrder,
+    bool IsActive,
+    int ProductCount,
+    IReadOnlyList<CollectionTranslationInputDto> Translations
+);
+
+public sealed record TagDto(
+    Guid Id,
+    string Name,
+    string Slug
+);
+
+public sealed record AdminStockItemDto(
+    Guid StockItemId,
+    Guid ProductId,
+    Guid? ProductVariantId,
+    string ProductNameTr,
+    string? VariantLabel,
+    string? Sku,
+    ProductType ProductType,
+    int QuantityOnHand,
+    int QuantityReserved,
+    int AvailableQuantity
+);
+
+public sealed record StockMovementDto(
+    Guid Id,
+    Guid StockItemId,
+    string MovementType,
+    int Quantity,
+    string? ReferenceType,
+    string? Note,
+    Guid? ActorId,
+    DateTimeOffset CreatedAt
 );

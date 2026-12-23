@@ -25,5 +25,7 @@ public sealed record EmailMessage(
     string Subject,
     string HtmlBody,
     string? PlainTextBody = null,
-    string Locale = "tr"
+    string Locale = "tr",
+    string? CalendarIcs = null,
+    string? CalendarFileName = null
 );

@@ -6,7 +6,9 @@ public enum ConsentType
 {
     Kvkk,
     Cookie,
-    Marketing
+    Marketing,
+    DistanceSales,
+    PreInformation
 }
 
 public class ConsentRecord : BaseEntity

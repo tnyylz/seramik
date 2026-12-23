@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Seramik.Domain.Modules.Audit;
 using Seramik.Domain.Modules.Bookings;
 using Seramik.Domain.Modules.Catalog;
 using Seramik.Domain.Modules.Inventory;
@@ -12,7 +13,22 @@ namespace Seramik.Infrastructure.Persistence.Seed;
 
 public static class DataSeeder
 {
+    private static readonly SemaphoreSlim SeedLock = new(1, 1);
+
     public static async Task SeedAsync(IServiceProvider serviceProvider)
+    {
+        await SeedLock.WaitAsync();
+        try
+        {
+            await SeedCoreAsync(serviceProvider);
+        }
+        finally
+        {
+            SeedLock.Release();
+        }
+    }
+
+    private static async Task SeedCoreAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -223,18 +239,68 @@ public static class DataSeeder
                     {
                         Locale = "tr",
                         Name = "Çömlekçi Çarkı Deneyim Atölyesi",
+                        Slug = "comlekci-carki-deneyim-atolyesi",
                         Description = "2 saatlik temel çark eğitimi ve kendi formunuzu şekillendirme deneyimi."
                     },
                     new ServiceTranslation
                     {
                         Locale = "en",
                         Name = "Pottery Wheel Workshop Experience",
+                        Slug = "pottery-wheel-workshop-experience",
                         Description = "2-hour beginner pottery wheel throwing workshop."
+                    }
+                },
+                AvailabilityRules =
+                {
+                    new AvailabilityRule
+                    {
+                        DayOfWeek = DayOfWeek.Saturday,
+                        StartTime = new TimeOnly(14, 0),
+                        EndTime = new TimeOnly(16, 0),
+                        IsActive = true
+                    },
+                    new AvailabilityRule
+                    {
+                        DayOfWeek = DayOfWeek.Wednesday,
+                        StartTime = new TimeOnly(18, 0),
+                        EndTime = new TimeOnly(20, 0),
+                        IsActive = true
                     }
                 }
             };
             context.Services.Add(service);
             await context.SaveChangesAsync();
         }
+
+        // 5. Varsayılan Site Ayarları
+        var defaultAdminNotifyEmail = !string.IsNullOrWhiteSpace(adminEmail)
+            ? adminEmail
+            : "atolye@topraksir.local";
+
+        var defaultSettings = new (string Key, string Value, string Desc)[]
+        {
+            ("ReservationTimeoutMinutes", "15", "Sepet stok rezervasyon süresi (dakika)"),
+            ("PaymentWindowMinutes", "30", "Ödeme başlatıldığında uzatılan rezervasyon penceresi (dakika)"),
+            ("ShippingFlatRate", "85.00", "Sabit kargo ücreti (TRY)"),
+            ("FreeShippingThreshold", "1500.00", "Ücretsiz kargo eşiği (TRY)"),
+            ("LegalDocumentVersion", "2026.1", "Mesafeli satış ve ön bilgilendirme belge sürümü"),
+            ("AdminNotificationEmail", defaultAdminNotifyEmail, "Yeni özel sipariş taleplerinin bildirileceği yönetici e-postası"),
+            ("SessionGenerationDays", "60", "Otomatik seans üretimi için ileri gün sayısı"),
+            ("BookingPaymentTimeoutMinutes", "15", "Ödeme bekleyen randevu hold süresi (dakika)")
+        };
+
+        foreach (var (key, value, desc) in defaultSettings)
+        {
+            if (!await context.SiteSettings.AnyAsync(s => s.Key == key))
+            {
+                context.SiteSettings.Add(new SiteSetting
+                {
+                    Key = key,
+                    Value = value,
+                    Description = desc
+                });
+            }
+        }
+        await context.SaveChangesAsync();
     }
 }

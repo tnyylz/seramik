@@ -15,6 +15,7 @@ public enum PaymentStatus
 
 public enum RefundStatus
 {
+    Requested,
     Pending,
     Success,
     Failed

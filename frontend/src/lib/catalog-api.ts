@@ -149,6 +149,27 @@ export async function fetchProductBySlug(
   }
 }
 
+export interface ProductRecommendationsDto {
+  similarProducts: ProductListItemDto[];
+  alsoBoughtProducts: ProductListItemDto[];
+}
+
+export async function fetchProductRecommendations(
+  productId: string,
+  locale: string
+): Promise<ProductRecommendationsDto> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/v1/products/${encodeURIComponent(productId)}/recommendations?locale=${encodeURIComponent(locale)}`,
+      { next: { revalidate: 60 } }
+    );
+    if (!res.ok) return { similarProducts: [], alsoBoughtProducts: [] };
+    return (await res.json()) as ProductRecommendationsDto;
+  } catch {
+    return { similarProducts: [], alsoBoughtProducts: [] };
+  }
+}
+
 export function formatPrice(amount: number, locale: string): string {
   return new Intl.NumberFormat(locale === "en" ? "en-US" : "tr-TR", {
     style: "currency",

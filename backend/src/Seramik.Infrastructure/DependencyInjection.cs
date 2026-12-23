@@ -7,10 +7,26 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Seramik.Application.Common.Interfaces;
+using Seramik.Application.Modules.Admin;
+using Seramik.Application.Modules.Bookings;
+using Seramik.Application.Modules.Cart;
+using Seramik.Application.Modules.CustomOrders;
+using Seramik.Application.Modules.GiftCards;
 using Seramik.Application.Modules.Identity;
+using Seramik.Application.Modules.Orders;
+using Seramik.Application.Modules.Payments;
 using Seramik.Infrastructure.Caching;
 using Seramik.Infrastructure.Email;
 using Seramik.Infrastructure.Identity;
+using Seramik.Infrastructure.Modules.Admin;
+using Seramik.Infrastructure.Modules.Audit;
+using Seramik.Infrastructure.Modules.Bookings;
+using Seramik.Infrastructure.Modules.Cart;
+using Seramik.Infrastructure.Modules.CustomOrders;
+using Seramik.Infrastructure.Modules.GiftCards;
+using Seramik.Infrastructure.Modules.Inventory;
+using Seramik.Infrastructure.Modules.Orders;
+using Seramik.Infrastructure.Modules.Payments;
 using Seramik.Infrastructure.Persistence;
 using Seramik.Infrastructure.Storage;
 
@@ -117,14 +133,54 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserAnonymizationService, UserAnonymizationService>();
 
-        // E-posta
-        services.AddScoped<IEmailSender, FileEmailSender>();
+        // Faz 4: Sepet, Sipariş, Adres ve Ödeme
+        services.AddScoped<ICartService, CartService>();
+        services.AddScoped<IAddressService, AddressService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IPaymentGateway, IyzicoPaymentGateway>();
+        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddHostedService<ReservationCleanupBackgroundService>();
+        services.AddHostedService<PaymentReconciliationBackgroundService>();
+
+        // E-posta (Email:Provider = File | Smtp)
+        var emailProvider = configuration["Email:Provider"];
+        if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, FileEmailSender>();
+        }
         services.AddHostedService<EmailOutboxBackgroundService>();
 
         // Caching & Storage
         services.AddMemoryCache();
         services.AddSingleton<ICacheService, MemoryCacheService>();
         services.AddScoped<IImageStorage, LocalImageStorage>();
+        services.AddScoped<IPrivateFileStorage, LocalPrivateFileStorage>();
+
+        // Faz 5: Kişiye Özel Sipariş
+        services.AddSingleton<ICustomOrderStateMachine, CustomOrderStateMachine>();
+        services.AddScoped<ICustomOrderService, CustomOrderService>();
+        services.AddHostedService<CustomOrderQuoteExpirationBackgroundService>();
+
+        // Faz 6: Randevu ve Etkinlik
+        services.AddScoped<BookingService>();
+        services.AddScoped<IBookingService>(sp => sp.GetRequiredService<BookingService>());
+        services.AddScoped<IAdminBookingService>(sp => sp.GetRequiredService<BookingService>());
+        services.AddHostedService<SessionGenerationBackgroundService>();
+        services.AddHostedService<BookingMaintenanceBackgroundService>();
+
+        // Faz 7a & 7b: Yönetim Paneli & Denetim
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+        services.AddScoped<IAdminOrderService, AdminOrderService>();
+        services.AddScoped<IAdminPaymentService, AdminPaymentService>();
+
+        // Faz 8a: Hediye Çeki & İndirim Kodu
+        services.AddScoped<IGiftCardService, GiftCardService>();
 
         return services;
     }

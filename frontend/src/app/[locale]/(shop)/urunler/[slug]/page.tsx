@@ -6,6 +6,8 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { ProductPurchasePanel } from "@/components/shop/ProductPurchasePanel";
+import { ProductReviewsSection } from "@/components/shop/ProductReviewsSection";
+import { ProductRecommendations } from "@/components/shop/ProductRecommendations";
 import { fetchProductBySlug } from "@/lib/catalog-api";
 
 export async function generateMetadata({
@@ -48,8 +50,29 @@ export default async function ProductDetailPage({
   const t = await getTranslations({ locale, namespace: "product" });
   const tNav = await getTranslations({ locale, namespace: "nav" });
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description ?? undefined,
+    image: product.images.map((i) => i.url800),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: product.currency || "TRY",
+      price: product.basePrice,
+      availability:
+        product.availableStock > 0 || product.preOrderEnabled
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+    },
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <SiteHeader locale={locale} />
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
@@ -123,6 +146,9 @@ export default async function ProductDetailPage({
             )}
           </div>
         </div>
+
+        <ProductReviewsSection productId={product.id} locale={locale} />
+        <ProductRecommendations productId={product.id} locale={locale} />
       </main>
 
       <SiteFooter locale={locale} />

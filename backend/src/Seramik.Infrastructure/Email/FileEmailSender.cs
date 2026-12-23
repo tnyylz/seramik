@@ -39,6 +39,11 @@ public sealed class FileEmailSender : IEmailSender
             """;
 
         await File.WriteAllTextAsync(fullPath, content, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(message.CalendarIcs))
+        {
+            var icsPath = Path.ChangeExtension(fullPath, ".ics");
+            await File.WriteAllTextAsync(icsPath, message.CalendarIcs, cancellationToken);
+        }
         _logger.LogInformation("Geliştirme e-postası dosyaya yazıldı: {FileName}", fileName);
     }
 }

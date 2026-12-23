@@ -70,7 +70,14 @@ public sealed class EmailOutboxBackgroundService : BackgroundService
             try
             {
                 await emailSender.SendAsync(
-                    new EmailMessage(item.ToAddress, item.Subject, item.HtmlBody, item.PlainTextBody, item.Locale),
+                    new EmailMessage(
+                        item.ToAddress,
+                        item.Subject,
+                        item.HtmlBody,
+                        item.PlainTextBody,
+                        item.Locale,
+                        item.CalendarIcs,
+                        "randevu.ics"),
                     ct);
 
                 item.Status = OutboxStatus.Sent;

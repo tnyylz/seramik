@@ -9,8 +9,10 @@ public enum CustomOrderStatus
     QuoteSent,
     QuoteApproved,
     QuoteRejected,
+    Paid,
     InProduction,
     ReadyToShip,
+    Shipped,
     Completed,
     Cancelled
 }
@@ -21,17 +23,24 @@ public enum QuoteStatus
     Sent,
     Accepted,
     Rejected,
-    Expired
+    Expired,
+    Superseded
 }
 
 public class CustomOrderRequest : BaseEntity, IConcurrentEntity
 {
+    public string RequestNumber { get; set; } = string.Empty;
     public Guid? UserId { get; set; }
     public string? GuestEmail { get; set; }
     public string? GuestName { get; set; }
     public string? GuestPhone { get; set; }
 
     public string Description { get; set; } = string.Empty;
+    public DateOnly? DesiredDate { get; set; }
+    public decimal? BudgetMin { get; set; }
+    public decimal? BudgetMax { get; set; }
+    public string Currency { get; set; } = "TRY";
+    public string? AdminNote { get; set; }
     public CustomOrderStatus Status { get; set; } = CustomOrderStatus.PendingReview;
 
     public Guid? LinkedOrderId { get; set; }
@@ -51,6 +60,7 @@ public class CustomOrderQuote : BaseEntity, IConcurrentEntity
     public string QuoteNumber { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public string Currency { get; set; } = "TRY";
+    public int EstimatedProductionDays { get; set; } = 14;
     public DateTimeOffset ValidUntil { get; set; }
     public string? Note { get; set; }
     public QuoteStatus Status { get; set; } = QuoteStatus.Draft;

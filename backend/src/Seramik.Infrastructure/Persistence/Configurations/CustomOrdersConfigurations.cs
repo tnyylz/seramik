@@ -10,12 +10,25 @@ public class CustomOrderRequestConfiguration : IEntityTypeConfiguration<CustomOr
     {
         builder.HasKey(cor => cor.Id);
         builder.Property(cor => cor.Version).IsRowVersion();
+        builder.Property(cor => cor.RequestNumber).HasMaxLength(50).IsRequired();
         builder.Property(cor => cor.GuestEmail).HasMaxLength(256);
         builder.Property(cor => cor.GuestName).HasMaxLength(150);
         builder.Property(cor => cor.GuestPhone).HasMaxLength(30);
         builder.Property(cor => cor.Description).HasColumnType("text").IsRequired();
+        builder.Property(cor => cor.BudgetMin).HasPrecision(12, 2);
+        builder.Property(cor => cor.BudgetMax).HasPrecision(12, 2);
+        builder.Property(cor => cor.Currency).HasMaxLength(3).IsRequired();
+        builder.Property(cor => cor.AdminNote).HasMaxLength(1000);
         builder.Property(cor => cor.Status).HasConversion<string>().HasMaxLength(50).IsRequired();
 
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_custom_order_request_budget_min_non_negative", "budget_min IS NULL OR budget_min >= 0");
+            t.HasCheckConstraint("CK_custom_order_request_budget_max_non_negative", "budget_max IS NULL OR budget_max >= 0");
+            t.HasCheckConstraint("CK_custom_order_request_budget_range", "budget_min IS NULL OR budget_max IS NULL OR budget_max >= budget_min");
+        });
+
+        builder.HasIndex(cor => cor.RequestNumber).IsUnique();
         builder.HasIndex(cor => cor.UserId);
         builder.HasIndex(cor => cor.Status);
     }
@@ -35,6 +48,7 @@ public class CustomOrderQuoteConfiguration : IEntityTypeConfiguration<CustomOrde
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_custom_order_quote_amount_positive", "amount > 0");
+            t.HasCheckConstraint("CK_custom_order_quote_days_positive", "estimated_production_days > 0");
         });
 
         builder.HasIndex(coq => coq.QuoteNumber).IsUnique();

@@ -82,6 +82,40 @@ public sealed class AdjustStockRequestValidator : AbstractValidator<AdjustStockR
     {
         RuleFor(x => x.ProductId).NotEmpty();
         RuleFor(x => x.QuantityDelta).NotEqual(0);
-        RuleFor(x => x.Note).MaximumLength(300);
+        RuleFor(x => x.Note)
+            .NotEmpty().WithMessage("Stok düzeltme nedeni zorunludur.")
+            .MaximumLength(300);
+    }
+}
+
+public sealed class CollectionTranslationInputValidator : AbstractValidator<CollectionTranslationInputDto>
+{
+    public CollectionTranslationInputValidator()
+    {
+        RuleFor(x => x.Locale).NotEmpty().Must(l => l is "tr" or "en")
+            .WithMessage("Dil kodu 'tr' veya 'en' olmalıdır.");
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(250);
+    }
+}
+
+public sealed class UpsertCollectionRequestValidator : AbstractValidator<UpsertCollectionRequest>
+{
+    public UpsertCollectionRequestValidator()
+    {
+        RuleFor(x => x.Slug).NotEmpty().MaximumLength(300)
+            .Matches("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            .WithMessage("Slug yalnızca küçük harf, rakam ve tire içerebilir.");
+        RuleFor(x => x.Translations).NotEmpty()
+            .Must(t => t.Any(x => x.Locale == "tr"))
+            .WithMessage("Türkçe ('tr') çevirisi zorunludur.");
+        RuleForEach(x => x.Translations).SetValidator(new CollectionTranslationInputValidator());
+    }
+}
+
+public sealed class ReorderProductImagesRequestValidator : AbstractValidator<ReorderProductImagesRequest>
+{
+    public ReorderProductImagesRequestValidator()
+    {
+        RuleFor(x => x.ImageIds).NotEmpty();
     }
 }

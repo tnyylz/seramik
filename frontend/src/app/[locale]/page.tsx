@@ -68,7 +68,7 @@ export default async function HomePage({
                 {t("shopLink")}
               </Link>
               <Link
-                href="/randevu"
+                href="/atolye"
                 className="px-6 py-3.5 rounded-md border border-secondary text-secondary font-sans font-medium hover:bg-surface transition-colors"
               >
                 {t("bookingLink")}
@@ -166,7 +166,7 @@ export default async function HomePage({
                   </p>
                 </div>
                 <Link
-                  href="/randevu"
+                  href="/atolye"
                   className="inline-block text-sm font-sans font-medium text-secondary hover:text-primary underline underline-offset-4"
                 >
                   {t("services.bookingCta")} →

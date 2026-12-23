@@ -1,0 +1,11 @@
+- Yanıt dili Türkçe. Rapor en fazla 10 satır, tablo ve uzun açıklama yok.
+- Stack: ASP.NET Core 10 (Api/Application/Domain/Infrastructure), EF Core + PostgreSQL, Identity cookie auth (JWT YOK); Next.js + Tailwind v4 + next-intl (tr/en).
+- Generic repository yok; Application'daki IAppDbContext kullanılır. API'den entity değil DTO döner. FluentValidation.
+- Fiyat, stok ve tutarlar sunucuda hesaplanır, istemciye güvenme. Para decimal, para birimi TRY.
+- Güvenlik: sırları koda ve loga yazma, antiforgery, sahiplik (IDOR) kontrolü, rate limit, kart verisi asla tutulmaz.
+- Yeni paket eklemeden önce lisansının ücretsiz olduğunu doğrula; ücretliyse ekleme.
+- Repo'yu baştan tarama: önce docs/PROJECT_MAP.md'ye bak. Ayrıntı gerekirse docs/PROJECT_PROMPT.md ve docs/er-diagram.md'nin yalnızca ilgili bölümünü oku.
+- Sadece görevde adı geçen dosyalara dokun; ilgisiz refactor ve biçimlendirme yapma.
+- Ara adımlarda yalnızca ilgili kontrol: `dotnet test --filter <ilgili ad>`, `dotnet build <tek proje>`, frontend'de `npx tsc --noEmit`. Tam build ve tüm testler yalnızca /faz-sonu workflow'unda.
+- Aynı hatayı 2 denemede çözemezsen dur, hatayı özetle ve sor.
+- Planlama modunu yalnızca çok dosyalı ve kritik işlerde (ödeme, kimlik doğrulama, stok/kontenjan yarışı, şema) öner; küçük işleri doğrudan yap.

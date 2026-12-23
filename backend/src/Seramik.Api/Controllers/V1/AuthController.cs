@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Seramik.Application.Modules.Cart;
 using Seramik.Application.Modules.Identity;
 
 namespace Seramik.Api.Controllers.V1;
@@ -13,15 +14,18 @@ public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly IUserAnonymizationService _anonymizationService;
+    private readonly ICartService _cartService;
     private readonly IAntiforgery _antiforgery;
 
     public AuthController(
         IAuthService authService,
         IUserAnonymizationService anonymizationService,
+        ICartService cartService,
         IAntiforgery antiforgery)
     {
         _authService = authService;
         _anonymizationService = anonymizationService;
+        _cartService = cartService;
         _antiforgery = antiforgery;
     }
 
@@ -141,6 +145,15 @@ public sealed class AuthController : ControllerBase
                 Title = "Giriş başarısız",
                 Detail = "E-posta veya parola hatalı."
             });
+        }
+
+        // Girişte misafir sepetini üye sepetiyle birleştir
+        if (result.User is not null &&
+            Request.Cookies.TryGetValue(CartController.GuestTokenCookieName, out var guestToken) &&
+            !string.IsNullOrWhiteSpace(guestToken))
+        {
+            await _cartService.MergeGuestCartAsync(guestToken, result.User.Id, ct);
+            Response.Cookies.Delete(CartController.GuestTokenCookieName);
         }
 
         return Ok(result);

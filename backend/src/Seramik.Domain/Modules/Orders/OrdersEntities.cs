@@ -69,6 +69,10 @@ public class Order : BaseEntity, IConcurrentEntity
     public bool IsGiftWrapped { get; set; }
     public string? GiftNote { get; set; }
 
+    // Yasal onay (Mesafeli satış sözleşmesi + Ön bilgilendirme formu)
+    public DateTimeOffset? LegalConsentAcceptedAt { get; set; }
+    public string? LegalDocumentVersion { get; set; }
+
     // Teslimat Adresi Snapshot'ı
     public string ShippingFirstName { get; set; } = string.Empty;
     public string ShippingLastName { get; set; } = string.Empty;
@@ -79,6 +83,17 @@ public class Order : BaseEntity, IConcurrentEntity
     public string ShippingDistrict { get; set; } = string.Empty;
     public string? ShippingPostalCode { get; set; }
     public string ShippingCountry { get; set; } = "Türkiye";
+
+    // Fatura Adresi Snapshot'ı
+    public string BillingFirstName { get; set; } = string.Empty;
+    public string BillingLastName { get; set; } = string.Empty;
+    public string BillingPhone { get; set; } = string.Empty;
+    public string BillingAddressLine1 { get; set; } = string.Empty;
+    public string? BillingAddressLine2 { get; set; }
+    public string BillingCity { get; set; } = string.Empty;
+    public string BillingDistrict { get; set; } = string.Empty;
+    public string? BillingPostalCode { get; set; }
+    public string BillingCountry { get; set; } = "Türkiye";
 
     public uint Version { get; set; } // xmin
 

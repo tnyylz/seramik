@@ -52,7 +52,11 @@ public class ServiceTranslationConfiguration : IEntityTypeConfiguration<ServiceT
         builder.HasKey(st => st.Id);
         builder.Property(st => st.Locale).HasMaxLength(10).IsRequired();
         builder.Property(st => st.Name).HasMaxLength(200).IsRequired();
+        builder.Property(st => st.Slug).HasMaxLength(200).IsRequired();
         builder.Property(st => st.MetaTitle).HasMaxLength(300);
+        builder.Property(st => st.MetaDescription).HasMaxLength(500);
+
+        builder.HasIndex(st => new { st.Locale, st.Slug }).IsUnique();
 
         builder.HasOne(st => st.Service)
             .WithMany(s => s.Translations)
@@ -126,6 +130,7 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Version).IsRowVersion();
+        builder.Property(b => b.ReferenceCode).HasMaxLength(50).IsRequired();
         builder.Property(b => b.ContactEmail).HasMaxLength(256).IsRequired();
         builder.Property(b => b.ContactName).HasMaxLength(150).IsRequired();
         builder.Property(b => b.ContactPhone).HasMaxLength(30).IsRequired();
@@ -144,8 +149,10 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             t.HasCheckConstraint("CK_booking_deposit_snapshot_non_negative", "deposit_amount_snapshot IS NULL OR deposit_amount_snapshot >= 0");
         });
 
+        builder.HasIndex(b => b.ReferenceCode).IsUnique();
         builder.HasIndex(b => new { b.SessionId, b.Status });
         builder.HasIndex(b => new { b.UserId, b.Status });
+        builder.HasIndex(b => new { b.Status, b.ReminderSentAt });
 
         // expires_at üzerinde (status = 'PendingPayment') kısmi indeks
         builder.HasIndex(b => b.ExpiresAt)

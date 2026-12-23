@@ -122,9 +122,10 @@ EXCLUDE USING gist (
 
 ## 3. İleriki Fazlar İçin Kritik Uygulama Notları
 
-1. **Faz 4 (Envanter & Rezervasyon & İade):**
+1. **Faz 4 (Envanter & Rezervasyon & İade & iyzico):**
    - Stok rezervasyonu oluştururken aynı transaction'da süresi geçmiş (`ExpiresAt < now`) Active rezervasyonlar `Expired` yapılır, sonra yeni satır eklenir.
-   - iyzico callback uç noktası `[IgnoreAntiforgeryToken]` ile korunup sunucu-sunucu sorgulaması ile doğrulanır.
+   - iyzico callback uç noktası `[IgnoreAntiforgeryToken]` ile korunup sunucu-sunucu `RetrieveCheckoutForm` sorgulaması ile doğrulanır.
+   - **Webhook Notu:** Asenkron iyzico webhook endpoint'i şimdilik eklenmemiştir; bunun yerine callback doğrulaması ve 10+ dakikadır `Pending` olan ödemeleri iyzico'dan sorgulayan `PaymentReconciliationBackgroundService` güvence sağlar.
 2. **Faz 6 (Seans & Randevu Kapasite):**
    - Kontenjan artırımı için atomik SQL komutu:
      ```sql

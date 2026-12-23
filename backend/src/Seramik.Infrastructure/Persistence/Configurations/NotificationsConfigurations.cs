@@ -32,6 +32,7 @@ public class EmailOutboxConfiguration : IEntityTypeConfiguration<EmailOutbox>
         builder.Property(e => e.Subject).HasMaxLength(300).IsRequired();
         builder.Property(e => e.HtmlBody).HasColumnType("text").IsRequired();
         builder.Property(e => e.PlainTextBody).HasColumnType("text");
+        builder.Property(e => e.CalendarIcs).HasColumnType("text");
         builder.Property(e => e.SensitivePayloadProtected).HasColumnType("text");
         builder.Property(e => e.Locale).HasMaxLength(10).IsRequired();
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(50).IsRequired();

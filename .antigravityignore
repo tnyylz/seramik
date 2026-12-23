@@ -1,0 +1,11 @@
+node_modules/
+.next/
+bin/
+obj/
+uploads/
+.dev-mail/
+package-lock.json
+docs/schema.sql
+*.log
+TestResults/
+coverage/

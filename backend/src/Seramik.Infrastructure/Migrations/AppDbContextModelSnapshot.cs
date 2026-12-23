@@ -23,6 +23,14 @@ namespace Seramik.Infrastructure.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("booking_number_seq");
+
+            modelBuilder.HasSequence("custom_order_number_seq");
+
+            modelBuilder.HasSequence("order_number_seq");
+
+            modelBuilder.HasSequence("quote_number_seq");
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -447,6 +455,16 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("price_snapshot");
 
+                    b.Property<string>("ReferenceCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reference_code");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
+
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")
                         .HasColumnName("session_id");
@@ -478,8 +496,15 @@ namespace Seramik.Infrastructure.Migrations
                         .HasDatabaseName("ix_bookings_expires_at")
                         .HasFilter("status = 'PendingPayment'");
 
+                    b.HasIndex("ReferenceCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bookings_reference_code");
+
                     b.HasIndex("SessionId", "Status")
                         .HasDatabaseName("ix_bookings_session_id_status");
+
+                    b.HasIndex("Status", "ReminderSentAt")
+                        .HasDatabaseName("ix_bookings_status_reminder_sent_at");
 
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("ix_bookings_user_id_status");
@@ -652,6 +677,11 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("locale");
 
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("meta_description");
+
                     b.Property<string>("MetaTitle")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -667,6 +697,12 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("service_id");
 
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("slug");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -676,6 +712,10 @@ namespace Seramik.Infrastructure.Migrations
 
                     b.HasIndex("ServiceId")
                         .HasDatabaseName("ix_service_translations_service_id");
+
+                    b.HasIndex("Locale", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_translations_locale_slug");
 
                     b.ToTable("service_translations", (string)null);
                 });
@@ -1780,6 +1820,10 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("custom_order_request_id");
 
+                    b.Property<int>("EstimatedProductionDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("estimated_production_days");
+
                     b.Property<string>("Note")
                         .HasColumnType("text")
                         .HasColumnName("note");
@@ -1823,6 +1867,8 @@ namespace Seramik.Infrastructure.Migrations
                     b.ToTable("custom_order_quotes", null, t =>
                         {
                             t.HasCheckConstraint("CK_custom_order_quote_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("CK_custom_order_quote_days_positive", "estimated_production_days > 0");
                         });
                 });
 
@@ -1833,14 +1879,39 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("admin_note");
+
+                    b.Property<decimal?>("BudgetMax")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("budget_max");
+
+                    b.Property<decimal?>("BudgetMin")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("budget_min");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
 
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("description");
+
+                    b.Property<DateOnly?>("DesiredDate")
+                        .HasColumnType("date")
+                        .HasColumnName("desired_date");
 
                     b.Property<string>("GuestEmail")
                         .HasMaxLength(256)
@@ -1860,6 +1931,12 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<Guid?>("LinkedOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("linked_order_id");
+
+                    b.Property<string>("RequestNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("request_number");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1884,13 +1961,24 @@ namespace Seramik.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_custom_order_requests");
 
+                    b.HasIndex("RequestNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_custom_order_requests_request_number");
+
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_custom_order_requests_status");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_custom_order_requests_user_id");
 
-                    b.ToTable("custom_order_requests", (string)null);
+                    b.ToTable("custom_order_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_custom_order_request_budget_max_non_negative", "budget_max IS NULL OR budget_max >= 0");
+
+                            t.HasCheckConstraint("CK_custom_order_request_budget_min_non_negative", "budget_min IS NULL OR budget_min >= 0");
+
+                            t.HasCheckConstraint("CK_custom_order_request_budget_range", "budget_min IS NULL OR budget_max IS NULL OR budget_max >= budget_min");
+                        });
                 });
 
             modelBuilder.Entity("Seramik.Domain.Modules.CustomOrders.CustomOrderStatusHistory", b =>
@@ -2592,6 +2680,10 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempts");
 
+                    b.Property<string>("CalendarIcs")
+                        .HasColumnType("text")
+                        .HasColumnName("calendar_ics");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2757,6 +2849,58 @@ namespace Seramik.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BillingAddressLine1")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("billing_address_line1");
+
+                    b.Property<string>("BillingAddressLine2")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("billing_address_line2");
+
+                    b.Property<string>("BillingCity")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billing_city");
+
+                    b.Property<string>("BillingCountry")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billing_country");
+
+                    b.Property<string>("BillingDistrict")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billing_district");
+
+                    b.Property<string>("BillingFirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billing_first_name");
+
+                    b.Property<string>("BillingLastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("billing_last_name");
+
+                    b.Property<string>("BillingPhone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("billing_phone");
+
+                    b.Property<string>("BillingPostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("billing_postal_code");
+
                     b.Property<string>("ContactEmail")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -2801,6 +2945,15 @@ namespace Seramik.Infrastructure.Migrations
                     b.Property<bool>("IsGiftWrapped")
                         .HasColumnType("boolean")
                         .HasColumnName("is_gift_wrapped");
+
+                    b.Property<DateTimeOffset?>("LegalConsentAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("legal_consent_accepted_at");
+
+                    b.Property<string>("LegalDocumentVersion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("legal_document_version");
 
                     b.Property<string>("OrderNumber")
                         .IsRequired()

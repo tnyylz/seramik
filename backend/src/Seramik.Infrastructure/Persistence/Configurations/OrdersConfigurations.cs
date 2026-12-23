@@ -53,6 +53,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         });
 
         builder.Property(o => o.GiftNote).HasMaxLength(500);
+        builder.Property(o => o.LegalDocumentVersion).HasMaxLength(30);
 
         builder.Property(o => o.ShippingFirstName).HasMaxLength(100).IsRequired();
         builder.Property(o => o.ShippingLastName).HasMaxLength(100).IsRequired();
@@ -63,6 +64,16 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.ShippingDistrict).HasMaxLength(100).IsRequired();
         builder.Property(o => o.ShippingPostalCode).HasMaxLength(20);
         builder.Property(o => o.ShippingCountry).HasMaxLength(100).IsRequired();
+
+        builder.Property(o => o.BillingFirstName).HasMaxLength(100).IsRequired();
+        builder.Property(o => o.BillingLastName).HasMaxLength(100).IsRequired();
+        builder.Property(o => o.BillingPhone).HasMaxLength(30).IsRequired();
+        builder.Property(o => o.BillingAddressLine1).HasMaxLength(300).IsRequired();
+        builder.Property(o => o.BillingAddressLine2).HasMaxLength(300);
+        builder.Property(o => o.BillingCity).HasMaxLength(100).IsRequired();
+        builder.Property(o => o.BillingDistrict).HasMaxLength(100).IsRequired();
+        builder.Property(o => o.BillingPostalCode).HasMaxLength(20);
+        builder.Property(o => o.BillingCountry).HasMaxLength(100).IsRequired();
 
         builder.HasIndex(o => o.OrderNumber).IsUnique();
         builder.HasIndex(o => o.UserId);
