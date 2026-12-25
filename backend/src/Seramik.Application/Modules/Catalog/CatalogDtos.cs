@@ -100,6 +100,10 @@ public sealed record ProductQueryParameters(
     string? CategorySlug = null,
     string? CollectionSlug = null,
     string? TagSlug = null,
+    string? Search = null,
+    decimal? MinPrice = null,
+    decimal? MaxPrice = null,
+    bool InStockOnly = false,
     string? Sort = "sort_order",
     int Page = 1,
     int PageSize = 12

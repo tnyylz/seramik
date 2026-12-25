@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Seramik.Application.Common.Interfaces;
 using Seramik.Application.Common.Security;
@@ -41,6 +42,7 @@ public sealed class ReviewsController : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting("reviews")]
     public async Task<ActionResult<object>> Create(
         Guid productId,
         [FromBody] CreateReviewRequest request,
@@ -53,6 +55,18 @@ public sealed class ReviewsController : ControllerBase
 
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!Guid.TryParse(userIdStr, out var userId)) return Unauthorized();
+
+        var alreadyReviewed = await _db.Reviews.AsNoTracking()
+            .AnyAsync(r => r.ProductId == productId && r.UserId == userId, ct);
+        if (alreadyReviewed)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Status = 409,
+                Title = "Mükerrer yorum",
+                Detail = "Bu ürün için zaten bir değerlendirme gönderdiniz."
+            });
+        }
 
         var displayName = User.FindFirstValue(ClaimTypes.Name) ?? "Müşteri";
 

@@ -196,6 +196,13 @@ export const ordersApi = {
     const qs = email ? `?email=${encodeURIComponent(email)}` : "";
     return mutateJson<void>(`/api/v1/orders/${encodeURIComponent(orderNumber)}/cancel${qs}`, "POST");
   },
+
+  requestRefund: (orderNumber: string, reason: string, guestEmail?: string | null) =>
+    mutateJson<{ id: string }>(
+      `/api/v1/orders/${encodeURIComponent(orderNumber)}/refund-request`,
+      "POST",
+      { reason, guestEmail: guestEmail ?? null }
+    ),
 };
 
 export const paymentsApi = {

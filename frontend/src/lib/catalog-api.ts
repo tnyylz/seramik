@@ -102,6 +102,10 @@ export async function fetchCategories(locale: string): Promise<CategoryDto[]> {
 export async function fetchProducts(params: {
   locale: string;
   categorySlug?: string;
+  search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStockOnly?: boolean;
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -121,6 +125,10 @@ export async function fetchProducts(params: {
       pageSize: String(params.pageSize ?? 12),
     });
     if (params.categorySlug) qs.set("categorySlug", params.categorySlug);
+    if (params.search) qs.set("search", params.search);
+    if (params.minPrice !== undefined) qs.set("minPrice", String(params.minPrice));
+    if (params.maxPrice !== undefined) qs.set("maxPrice", String(params.maxPrice));
+    if (params.inStockOnly) qs.set("inStockOnly", "true");
     if (params.sort) qs.set("sort", params.sort);
 
     const res = await fetch(`${API_BASE}/api/v1/products?${qs.toString()}`, {

@@ -31,11 +31,19 @@ export async function generateMetadata({
 async function CatalogContent({
   locale,
   categorySlug,
+  search,
+  minPrice,
+  maxPrice,
+  inStockOnly,
   sort,
   page,
 }: {
   locale: string;
   categorySlug?: string;
+  search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStockOnly?: boolean;
   sort: string;
   page: number;
 }) {
@@ -43,7 +51,17 @@ async function CatalogContent({
 
   const [categories, paged] = await Promise.all([
     fetchCategories(locale),
-    fetchProducts({ locale, categorySlug, sort, page, pageSize: 12 }),
+    fetchProducts({
+      locale,
+      categorySlug,
+      search,
+      minPrice,
+      maxPrice,
+      inStockOnly,
+      sort,
+      page,
+      pageSize: 12,
+    }),
   ]);
 
   const buildUrl = (next: { category?: string; sort?: string; page?: number }) => {
@@ -52,6 +70,10 @@ async function CatalogContent({
     const srt = next.sort ?? sort;
     const pg = next.page ?? 1;
     if (cat) qs.set("category", cat);
+    if (search) qs.set("search", search);
+    if (minPrice !== undefined) qs.set("minPrice", String(minPrice));
+    if (maxPrice !== undefined) qs.set("maxPrice", String(maxPrice));
+    if (inStockOnly) qs.set("inStock", "true");
     if (srt && srt !== "sort_order") qs.set("sort", srt);
     if (pg > 1) qs.set("page", String(pg));
     const queryStr = qs.toString();
@@ -60,7 +82,7 @@ async function CatalogContent({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="mb-10">
+      <div className="mb-8">
         <h1 className="font-serif text-3xl sm:text-4xl text-primary mb-2">
           {t("title")}
         </h1>
@@ -68,6 +90,64 @@ async function CatalogContent({
           {t("description")}
         </p>
       </div>
+
+      {/* Arama, Fiyat ve Stok Filtresi */}
+      <form
+        method="GET"
+        className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-sage/30 bg-white/75 p-4 font-sans text-sm"
+      >
+        {categorySlug && <input type="hidden" name="category" value={categorySlug} />}
+        {sort !== "sort_order" && <input type="hidden" name="sort" value={sort} />}
+        <input
+          type="search"
+          name="search"
+          defaultValue={search ?? ""}
+          placeholder={locale === "en" ? "Search handmade ceramics..." : "Ürün adı veya açıklama ara..."}
+          className="flex-1 min-w-[200px] rounded-lg border border-sage/50 bg-white px-3.5 py-2 text-sm"
+        />
+        <input
+          type="number"
+          name="minPrice"
+          min="0"
+          step="10"
+          defaultValue={minPrice ?? ""}
+          placeholder={locale === "en" ? "Min TRY" : "Min ₺"}
+          className="w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
+        />
+        <input
+          type="number"
+          name="maxPrice"
+          min="0"
+          step="10"
+          defaultValue={maxPrice ?? ""}
+          placeholder={locale === "en" ? "Max TRY" : "Max ₺"}
+          className="w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
+        />
+        <label className="flex items-center gap-2 text-xs text-text cursor-pointer select-none px-1">
+          <input
+            type="checkbox"
+            name="inStock"
+            value="true"
+            defaultChecked={inStockOnly}
+            className="rounded border-sage"
+          />
+          <span>{locale === "en" ? "In stock only" : "Sadece stoktakiler"}</span>
+        </label>
+        <button
+          type="submit"
+          className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary/90 cursor-pointer"
+        >
+          {locale === "en" ? "Filter" : "Filtrele"}
+        </button>
+        {(search || minPrice !== undefined || maxPrice !== undefined || inStockOnly) && (
+          <Link
+            href={categorySlug ? `/urunler?category=${encodeURIComponent(categorySlug)}` : "/urunler"}
+            className="text-xs text-accent-dark hover:underline"
+          >
+            {locale === "en" ? "Clear" : "Temizle"}
+          </Link>
+        )}
+      </form>
 
       {/* Kategori Filtreleri ve Sıralama */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-8 border-b border-sage/25">
@@ -166,12 +246,25 @@ export default async function ProductsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ category?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{
+    category?: string;
+    search?: string;
+    minPrice?: string;
+    maxPrice?: string;
+    inStock?: string;
+    sort?: string;
+    page?: string;
+  }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const sort = sp.sort ?? "sort_order";
+  const parsedMin = sp.minPrice ? Number.parseFloat(sp.minPrice) : Number.NaN;
+  const parsedMax = sp.maxPrice ? Number.parseFloat(sp.maxPrice) : Number.NaN;
+  const minPrice = Number.isFinite(parsedMin) ? parsedMin : undefined;
+  const maxPrice = Number.isFinite(parsedMax) ? parsedMax : undefined;
+  const inStockOnly = sp.inStock === "true";
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-text">
@@ -181,6 +274,10 @@ export default async function ProductsPage({
           <CatalogContent
             locale={locale}
             categorySlug={sp.category}
+            search={sp.search?.trim() || undefined}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            inStockOnly={inStockOnly}
             sort={sort}
             page={page}
           />

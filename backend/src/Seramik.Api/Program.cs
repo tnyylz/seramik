@@ -1,4 +1,7 @@
+using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 using Seramik.Api.Filters;
 using Seramik.Api.Infrastructure;
@@ -48,7 +51,25 @@ try
     // Health checks
     // TODO Phase 1: .AddNpgSql(connectionString) ile veritabanı kontrolü ekle
     // ─────────────────────────────────────────────────────────────────────────
-    builder.Services.AddHealthChecks();
+    builder.Services.AddHealthChecks()
+        .AddCheck<DatabaseHealthCheck>("postgresql");
+
+    builder.Services.Configure<ForwardedHeadersOptions>(opts =>
+    {
+        opts.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        opts.ForwardLimit = 1;
+        var proxies = builder.Configuration.GetSection("Proxy:KnownProxies").Get<string[]>();
+        if (proxies is not null)
+        {
+            foreach (var proxy in proxies)
+            {
+                if (IPAddress.TryParse(proxy, out var ip))
+                {
+                    opts.KnownProxies.Add(ip);
+                }
+            }
+        }
+    });
 
     // ─────────────────────────────────────────────────────────────────────────
     // CORS — izin verilen kaynaklar yapılandırmadan okunur (asla wildcard değil)
@@ -109,7 +130,40 @@ try
             var limit = cfg.GetValue("Auth:RateLimitPermitCount", 10);
             var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             return RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: ip,
+                partitionKey: $"auth:{ip}",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+        });
+
+        options.AddPolicy("commerce", httpContext =>
+        {
+            var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var limit = cfg.GetValue("Commerce:RateLimitPermitCount", 30);
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: $"commerce:{ip}",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+        });
+
+        options.AddPolicy("reviews", httpContext =>
+        {
+            var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var limit = cfg.GetValue("Reviews:RateLimitPermitCount", 5);
+            var userId = httpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: $"reviews:{userId ?? ip}",
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = limit,
@@ -185,6 +239,7 @@ try
     // ─────────────────────────────────────────────────────────────────────────
 
     // Güvenlik başlıkları — tüm API yanıtlarına eklenir (middleware zincirinin başında)
+    app.UseForwardedHeaders();
     app.UseMiddleware<SecurityHeadersMiddleware>();
 
     app.UseExceptionHandler();
@@ -289,3 +344,30 @@ finally
 }
 
 public partial class Program { }
+
+internal sealed class DatabaseHealthCheck : IHealthCheck
+{
+    private readonly Seramik.Infrastructure.Persistence.AppDbContext _db;
+
+    public DatabaseHealthCheck(Seramik.Infrastructure.Persistence.AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<HealthCheckResult> CheckHealthAsync(
+        HealthCheckContext context,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var canConnect = await _db.Database.CanConnectAsync(cancellationToken);
+            return canConnect
+                ? HealthCheckResult.Healthy("PostgreSQL bağlantısı aktif.")
+                : HealthCheckResult.Unhealthy("PostgreSQL bağlantısı kurulamadı.");
+        }
+        catch (Exception ex)
+        {
+            return HealthCheckResult.Unhealthy("PostgreSQL sağlık kontrolü başarısız.", ex);
+        }
+    }
+}

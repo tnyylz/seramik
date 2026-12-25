@@ -104,7 +104,7 @@ public sealed class CatalogService : ICatalogService
             TimeSpan.FromHours(12),
             ct);
 
-        var cacheKey = $"catalog:products:v{version}:{normalizedLocale}:{query.CategorySlug}:{query.CollectionSlug}:{query.TagSlug}:{query.Sort}:{query.Page}:{query.PageSize}";
+        var cacheKey = $"catalog:products:v{version}:{normalizedLocale}:{query.CategorySlug}:{query.CollectionSlug}:{query.TagSlug}:{query.Search?.Trim().ToLowerInvariant()}:{query.MinPrice}:{query.MaxPrice}:{query.InStockOnly}:{query.Sort}:{query.Page}:{query.PageSize}";
 
         return await _cache.GetOrSetAsync(cacheKey, async token =>
         {
@@ -128,6 +128,33 @@ public sealed class CatalogService : ICatalogService
             {
                 var tagSlug = query.TagSlug.Trim().ToLowerInvariant();
                 q = q.Where(p => p.ProductTags.Any(pt => pt.Tag.Slug == tagSlug));
+            }
+
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var term = query.Search.Trim().ToLowerInvariant();
+                q = q.Where(p => p.Translations.Any(t =>
+                    t.Name.ToLower().Contains(term) ||
+                    (t.Description != null && t.Description.ToLower().Contains(term))));
+            }
+
+            if (query.MinPrice.HasValue)
+            {
+                q = q.Where(p => p.BasePrice >= query.MinPrice.Value);
+            }
+
+            if (query.MaxPrice.HasValue)
+            {
+                q = q.Where(p => p.BasePrice <= query.MaxPrice.Value);
+            }
+
+            if (query.InStockOnly)
+            {
+                var inStockProductIds = _db.StockItems
+                    .AsNoTracking()
+                    .Where(s => s.ProductId != null && (s.QuantityOnHand - s.QuantityReserved) > 0)
+                    .Select(s => s.ProductId!.Value);
+                q = q.Where(p => inStockProductIds.Contains(p.Id));
             }
 
             var totalCount = await q.CountAsync(token);

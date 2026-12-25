@@ -19,6 +19,7 @@ public sealed class GiftCardsController : ControllerBase
 
     [HttpPost("purchase")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<PurchaseGiftCardResponse>> Purchase(
         [FromBody] PurchaseGiftCardRequest req,
         CancellationToken ct)

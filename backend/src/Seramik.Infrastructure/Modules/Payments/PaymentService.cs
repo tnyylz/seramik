@@ -315,9 +315,18 @@ public sealed class PaymentService : IPaymentService
         if (isValidPayment)
         {
             var now = DateTimeOffset.UtcNow;
-            payment.Status = PaymentStatus.Paid;
-            payment.IyzicoPaymentId = retrieve.IyzicoPaymentId;
-            payment.PaidAt = now;
+            var claimed = await _db.Payments
+                .Where(p => p.Id == payment.Id && p.Status != PaymentStatus.Paid)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.Status, PaymentStatus.Paid)
+                    .SetProperty(p => p.IyzicoPaymentId, retrieve.IyzicoPaymentId)
+                    .SetProperty(p => p.PaidAt, now), ct);
+
+            if (claimed == 0)
+            {
+                await tx.RollbackAsync(ct);
+                return new PaymentCallbackResult(true, "order", order.OrderNumber, "tr");
+            }
 
             var prevStatus = order.Status;
             order.Status = OrderStatus.Processing;
@@ -445,9 +454,18 @@ public sealed class PaymentService : IPaymentService
         if (isValidPayment)
         {
             var now = DateTimeOffset.UtcNow;
-            payment.Status = PaymentStatus.Paid;
-            payment.IyzicoPaymentId = retrieve.IyzicoPaymentId;
-            payment.PaidAt = now;
+            var claimed = await _db.Payments
+                .Where(p => p.Id == payment.Id && p.Status != PaymentStatus.Paid)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.Status, PaymentStatus.Paid)
+                    .SetProperty(p => p.IyzicoPaymentId, retrieve.IyzicoPaymentId)
+                    .SetProperty(p => p.PaidAt, now), ct);
+
+            if (claimed == 0)
+            {
+                await tx.RollbackAsync(ct);
+                return new PaymentCallbackResult(true, "booking", booking.ReferenceCode, "tr");
+            }
 
             booking.PaymentId = payment.Id;
             booking.Status = BookingStatus.Confirmed;

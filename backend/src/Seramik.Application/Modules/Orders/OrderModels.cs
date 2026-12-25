@@ -157,10 +157,22 @@ public interface IAddressService
     Task DeleteAddressAsync(Guid userId, Guid addressId, CancellationToken ct = default);
 }
 
+public sealed record RequestOrderRefundRequest(string Reason, string? GuestEmail = null);
+
+public sealed class RequestOrderRefundRequestValidator : AbstractValidator<RequestOrderRefundRequest>
+{
+    public RequestOrderRefundRequestValidator()
+    {
+        RuleFor(x => x.Reason).NotEmpty().MinimumLength(5).MaximumLength(500);
+        RuleFor(x => x.GuestEmail).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.GuestEmail));
+    }
+}
+
 public interface IOrderService
 {
     Task<OrderDetailDto> CheckoutAsync(Guid? userId, string? guestToken, CheckoutRequest request, string? remoteIp, string? userAgent, CancellationToken ct = default);
     Task<IReadOnlyList<OrderSummaryDto>> GetMyOrdersAsync(Guid userId, CancellationToken ct = default);
     Task<OrderDetailDto?> GetOrderByNumberAsync(string orderNumber, Guid? userId, string? guestEmail, CancellationToken ct = default);
     Task CancelPendingOrderAsync(string orderNumber, Guid? userId, string? guestEmail, CancellationToken ct = default);
+    Task<Guid> RequestRefundAsync(string orderNumber, Guid? userId, RequestOrderRefundRequest request, CancellationToken ct = default);
 }

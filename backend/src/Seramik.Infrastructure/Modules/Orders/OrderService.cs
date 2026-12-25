@@ -8,6 +8,7 @@ using Seramik.Domain.Modules.GiftCards;
 using Seramik.Domain.Modules.Identity;
 using Seramik.Domain.Modules.Inventory;
 using Seramik.Domain.Modules.Orders;
+using Seramik.Domain.Modules.Payments;
 using Seramik.Infrastructure.Persistence;
 
 namespace Seramik.Infrastructure.Modules.Orders;
@@ -424,6 +425,70 @@ public sealed class OrderService : IOrderService
 
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+    }
+
+    public async Task<Guid> RequestRefundAsync(
+        string orderNumber,
+        Guid? userId,
+        RequestOrderRefundRequest request,
+        CancellationToken ct = default)
+    {
+        var order = await _db.Orders
+            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, ct)
+            ?? throw new KeyNotFoundException("Sipariş bulunamadı.");
+
+        if (!HasOrderAccess(order, userId, request.GuestEmail))
+        {
+            throw new KeyNotFoundException("Sipariş bulunamadı.");
+        }
+
+        if (order.Status is not (OrderStatus.Processing or OrderStatus.InProduction or OrderStatus.Shipped or OrderStatus.Delivered))
+        {
+            throw new InvalidOperationException("Bu sipariş durumu için iade talebi oluşturulamaz.");
+        }
+
+        var payment = await _db.Payments
+            .Include(p => p.Refunds)
+            .FirstOrDefaultAsync(p => p.OrderId == order.Id &&
+                (p.Status == PaymentStatus.Paid || p.Status == PaymentStatus.PartiallyRefunded), ct)
+            ?? throw new InvalidOperationException("Bu sipariş için ödenmiş bir ödeme kaydı bulunamadı.");
+
+        if (payment.Refunds.Any(r => r.Status is RefundStatus.Requested or RefundStatus.Pending))
+        {
+            throw new InvalidOperationException("Bu sipariş için zaten bekleyen bir iade talebiniz var.");
+        }
+
+        var alreadyRefunded = payment.Refunds
+            .Where(r => r.Status == RefundStatus.Success)
+            .Sum(r => r.Amount);
+        var remaining = payment.Amount - alreadyRefunded;
+        if (remaining <= 0m)
+        {
+            throw new InvalidOperationException("Bu ödeme tutarının tamamı iade edilmiş.");
+        }
+
+        var reason = request.Reason.Trim();
+        var refund = new PaymentRefund
+        {
+            PaymentId = payment.Id,
+            Amount = remaining,
+            Status = RefundStatus.Requested,
+            Reason = reason,
+            RequestedByUserId = userId
+        };
+        _db.PaymentRefunds.Add(refund);
+
+        _db.OrderStatusHistories.Add(new OrderStatusHistory
+        {
+            OrderId = order.Id,
+            FromStatus = order.Status,
+            ToStatus = order.Status,
+            Note = $"Müşteri iade talebi oluşturdu: {reason}",
+            ActorId = userId
+        });
+
+        await _db.SaveChangesAsync(ct);
+        return refund.Id;
     }
 
     // --- Helpers ---

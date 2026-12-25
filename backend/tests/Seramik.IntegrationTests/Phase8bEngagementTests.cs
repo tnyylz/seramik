@@ -289,4 +289,130 @@ public sealed class Phase8bEngagementTests : IAsyncLifetime
         rec.SimilarProducts.Any(p => p.Id == similarId).ShouldBeTrue();
         rec.AlsoBoughtProducts.Any(p => p.Id == alsoBoughtId).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task Duplicate_Review_By_Same_User_Returns_Conflict()
+    {
+        var productId = await SeedZeroStockProductAsync();
+        using var c = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { HandleCookies = true });
+        await CreateAndLoginUserAsync(c, $"revdup_{Guid.NewGuid():N}@seramik.test", "Customer");
+
+        var r1 = await PostWithCsrfAsync(c, $"/api/v1/products/{productId}/reviews", new { rating = 5, title = "Harika", body = "Çok beğendim" });
+        r1.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var r2 = await PostWithCsrfAsync(c, $"/api/v1/products/{productId}/reviews", new { rating = 4, title = "Tekrar", body = "İkinci yorum" });
+        r2.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task HealthCheck_Includes_Postgresql()
+    {
+        var resp = await _client.GetAsync("/health");
+        resp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await resp.Content.ReadAsStringAsync();
+        body.ShouldContain("postgresql");
+        body.ShouldContain("Healthy");
+    }
+
+    [Fact]
+    public async Task Products_Filter_Supports_Search_Price_And_InStockOnly()
+    {
+        var uniqueTerm = $"eski_{Guid.NewGuid():N}"[..12];
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var cat = new Category
+            {
+                IsActive = true,
+                Translations = [new CategoryTranslation { Locale = "tr", Name = "Kase", Slug = $"kase-{Guid.NewGuid():N}"[..16] }]
+            };
+            db.Categories.Add(cat);
+
+            var inStockProd = new Product
+            {
+                CategoryId = cat.Id,
+                ProductType = ProductType.Multiple,
+                BasePrice = 450m,
+                IsActive = true,
+                Translations = [new ProductTranslation { Locale = "tr", Name = $"El Yapımı {uniqueTerm} Kase", Slug = $"kase-in-{Guid.NewGuid():N}"[..18] }]
+            };
+            var outStockProd = new Product
+            {
+                CategoryId = cat.Id,
+                ProductType = ProductType.Multiple,
+                BasePrice = 450m,
+                IsActive = true,
+                Translations = [new ProductTranslation { Locale = "tr", Name = $"Stoksuz {uniqueTerm} Kase", Slug = $"kase-out-{Guid.NewGuid():N}"[..18] }]
+            };
+            db.Products.AddRange(inStockProd, outStockProd);
+            db.StockItems.AddRange(
+                new StockItem { ProductId = inStockProd.Id, QuantityOnHand = 4, QuantityReserved = 0 },
+                new StockItem { ProductId = outStockProd.Id, QuantityOnHand = 0, QuantityReserved = 0 });
+            await db.SaveChangesAsync();
+        }
+
+        var result = await _client.GetFromJsonAsync<PagedResult<ProductListItemDto>>(
+            $"/api/v1/products?locale=tr&search={uniqueTerm}&minPrice=400&maxPrice=500&inStockOnly=true",
+            JsonOpts);
+        result.ShouldNotBeNull();
+        result.Items.Count.ShouldBe(1);
+        result.Items[0].Name.ShouldContain(uniqueTerm);
+        result.Items[0].AvailableStock.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Customer_Can_Request_Order_Refund_Once()
+    {
+        var email = $"refcust_{Guid.NewGuid():N}@seramik.test";
+        using var c = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { HandleCookies = true });
+        await CreateAndLoginUserAsync(c, email, "Customer");
+
+        string orderNo;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var user = await db.Users.FirstAsync(u => u.Email == email);
+            var order = new Seramik.Domain.Modules.Orders.Order
+            {
+                UserId = user.Id,
+                OrderNumber = $"SRM-RF-{Guid.NewGuid():N}"[..16],
+                Status = Seramik.Domain.Modules.Orders.OrderStatus.Delivered,
+                ContactEmail = email,
+                ContactPhone = "05551112233",
+                Subtotal = 500m,
+                TotalAmount = 500m,
+                Currency = "TRY",
+                ShippingFirstName = "Test",
+                ShippingLastName = "Müşteri",
+                ShippingPhone = "05551112233",
+                ShippingAddressLine1 = "Adres",
+                ShippingCity = "İstanbul",
+                ShippingDistrict = "Kadıköy",
+                BillingFirstName = "Test",
+                BillingLastName = "Müşteri",
+                BillingPhone = "05551112233",
+                BillingAddressLine1 = "Adres",
+                BillingCity = "İstanbul",
+                BillingDistrict = "Kadıköy"
+            };
+            db.Orders.Add(order);
+            db.Payments.Add(new Seramik.Domain.Modules.Payments.Payment
+            {
+                OrderId = order.Id,
+                Amount = 500m,
+                Currency = "TRY",
+                Status = Seramik.Domain.Modules.Payments.PaymentStatus.Paid,
+                Provider = "iyzico",
+                ConversationId = Guid.NewGuid().ToString("N")
+            });
+            await db.SaveChangesAsync();
+            orderNo = order.OrderNumber;
+        }
+
+        var r1 = await PostWithCsrfAsync(c, $"/api/v1/orders/{orderNo}/refund-request", new { reason = "Ürün kırık geldi" });
+        r1.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var r2 = await PostWithCsrfAsync(c, $"/api/v1/orders/{orderNo}/refund-request", new { reason = "Tekrar talep" });
+        r2.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
 }

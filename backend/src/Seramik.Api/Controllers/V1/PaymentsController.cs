@@ -43,15 +43,22 @@ public sealed class PaymentsController : ControllerBase
         [FromForm] string token,
         CancellationToken ct)
     {
-        var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
-        var result = await _paymentService.HandleIyzicoCallbackAsync(token, remoteIp, ct);
-
         var frontendBase = (_configuration["Frontend:BaseUrl"]
             ?? _configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault()
             ?? "http://localhost:3000").TrimEnd('/');
 
-        var statusParam = result.Paid ? "success" : "failed";
-        var pathSegment = result.TargetType == "booking" ? "randevu" : "siparis";
-        return Redirect($"{frontendBase}/{result.Locale}/{pathSegment}/{result.ReferenceNumber}?payment={statusParam}");
+        try
+        {
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var result = await _paymentService.HandleIyzicoCallbackAsync(token, remoteIp, ct);
+
+            var statusParam = result.Paid ? "success" : "failed";
+            var pathSegment = result.TargetType == "booking" ? "randevu" : "siparis";
+            return Redirect($"{frontendBase}/{result.Locale}/{pathSegment}/{result.ReferenceNumber}?payment={statusParam}");
+        }
+        catch
+        {
+            return Redirect($"{frontendBase}/tr/odeme?payment=error");
+        }
     }
 }

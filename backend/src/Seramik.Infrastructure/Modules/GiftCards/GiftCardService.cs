@@ -231,11 +231,15 @@ public sealed class GiftCardService : IGiftCardService
             if (outbox is not null && !string.IsNullOrEmpty(outbox.SensitivePayloadProtected))
             {
                 var plainCode = _protector.Unprotect(outbox.SensitivePayloadProtected);
+                var safeName = System.Net.WebUtility.HtmlEncode(card.RecipientName ?? string.Empty);
+                var safeMessage = string.IsNullOrWhiteSpace(card.Message)
+                    ? string.Empty
+                    : System.Net.WebUtility.HtmlEncode(card.Message);
                 outbox.Subject = "Toprak & Sır Hediye Çekiniz Hazır!";
-                outbox.HtmlBody = $"<p>Merhaba {card.RecipientName},</p>" +
+                outbox.HtmlBody = $"<p>Merhaba {safeName},</p>" +
                                   $"<p>Sizin için <strong>{card.InitialBalance:N2} {card.Currency}</strong> değerinde bir hediye çeki oluşturuldu.</p>" +
                                   $"<p>Hediye Çeki Kodunuz: <strong style=\"font-size:18px;letter-spacing:2px;\">{plainCode}</strong></p>" +
-                                  (string.IsNullOrWhiteSpace(card.Message) ? "" : $"<p>Not: <em>{card.Message}</em></p>") +
+                                  (string.IsNullOrEmpty(safeMessage) ? "" : $"<p>Not: <em>{safeMessage}</em></p>") +
                                   "<p>Toprak &amp; Sır</p>";
                 outbox.PlainTextBody = $"Hediye Çeki Kodunuz: {plainCode} ({card.InitialBalance:N2} {card.Currency})";
                 outbox.SensitivePayloadProtected = null;

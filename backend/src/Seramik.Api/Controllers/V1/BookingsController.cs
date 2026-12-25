@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Seramik.Application.Modules.Bookings;
 
 namespace Seramik.Api.Controllers.V1;
@@ -55,6 +56,7 @@ public sealed class BookingsController : ControllerBase
 
     [HttpPost("bookings")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<BookingDto>> CreateBooking(
         [FromBody] CreateBookingRequest request,
         CancellationToken ct)
@@ -76,6 +78,7 @@ public sealed class BookingsController : ControllerBase
 
     [HttpGet("bookings/{referenceCode}")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<BookingDto>> GetBookingByReference(
         string referenceCode,
         [FromQuery] string? guestEmail,
@@ -87,6 +90,7 @@ public sealed class BookingsController : ControllerBase
 
     [HttpPost("bookings/{referenceCode}/cancel")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<BookingDto>> CancelBooking(
         string referenceCode,
         [FromBody] CancelBookingRequest request,

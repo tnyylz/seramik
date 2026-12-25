@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Seramik.Application.Modules.Cart;
 
 namespace Seramik.Api.Controllers.V1;
@@ -34,6 +35,7 @@ public sealed class CartController : ControllerBase
     }
 
     [HttpPost("items")]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<CartDto>> AddItem(
         [FromBody] AddCartItemRequest request,
         [FromQuery] string locale = "tr",
@@ -46,6 +48,7 @@ public sealed class CartController : ControllerBase
     }
 
     [HttpPatch("items/{id:guid}")]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<CartDto>> UpdateItemQuantity(
         Guid id,
         [FromBody] UpdateCartItemRequest request,
@@ -59,6 +62,7 @@ public sealed class CartController : ControllerBase
     }
 
     [HttpDelete("items/{id:guid}")]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<CartDto>> RemoveItem(
         Guid id,
         [FromQuery] string locale = "tr",

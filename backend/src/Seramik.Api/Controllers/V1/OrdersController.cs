@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Seramik.Application.Modules.Orders;
 
 namespace Seramik.Api.Controllers.V1;
@@ -20,6 +21,7 @@ public sealed class OrdersController : ControllerBase
 
     [HttpPost("checkout")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<OrderDetailDto>> Checkout(
         [FromBody] CheckoutRequest request,
         CancellationToken ct)
@@ -43,6 +45,7 @@ public sealed class OrdersController : ControllerBase
 
     [HttpGet("orders/{orderNumber}")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<OrderDetailDto>> GetOrderByNumber(
         string orderNumber,
         [FromQuery] string? email = null,
@@ -60,6 +63,7 @@ public sealed class OrdersController : ControllerBase
 
     [HttpPost("orders/{orderNumber}/cancel")]
     [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
     public async Task<IActionResult> CancelPendingOrder(
         string orderNumber,
         [FromQuery] string? email = null,
@@ -68,6 +72,19 @@ public sealed class OrdersController : ControllerBase
         var userId = GetOptionalUserId();
         await _orderService.CancelPendingOrderAsync(orderNumber, userId, email, ct);
         return NoContent();
+    }
+
+    [HttpPost("orders/{orderNumber}/refund-request")]
+    [AllowAnonymous]
+    [EnableRateLimiting("commerce")]
+    public async Task<ActionResult<object>> RequestRefund(
+        string orderNumber,
+        [FromBody] RequestOrderRefundRequest request,
+        CancellationToken ct = default)
+    {
+        var userId = GetOptionalUserId();
+        var id = await _orderService.RequestRefundAsync(orderNumber, userId, request, ct);
+        return Ok(new { id });
     }
 
     // --- Adres Defteri ---

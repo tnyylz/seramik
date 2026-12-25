@@ -87,7 +87,7 @@ public sealed class Phase8aGiftCardDiscountTests : IAsyncLifetime
     public async Task GiftCard_Cannot_Be_Overdrawn_Across_Concurrent_Checkouts()
     {
         var productId = await SeedSimpleProductAsync(300m, 10);
-        const string plainCode = "SRM-RACE-TEST-9999";
+        var plainCode = $"SRM-RACE-{Guid.NewGuid():N}"[..18];
 
         using (var scope = _factory.Services.CreateScope())
         {
