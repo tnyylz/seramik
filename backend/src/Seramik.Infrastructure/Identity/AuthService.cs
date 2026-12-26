@@ -146,7 +146,11 @@ public sealed class AuthService : IAuthService
                 verified = await _userManager.VerifyTwoFactorTokenAsync(
                     user,
                     _userManager.Options.Tokens.AuthenticatorTokenProvider,
-                    cleanCode);
+                    cleanCode)
+                    || await _userManager.VerifyTwoFactorTokenAsync(
+                        user,
+                        TokenOptions.DefaultEmailProvider,
+                        cleanCode);
             }
             else if (!string.IsNullOrWhiteSpace(request.RecoveryCode))
             {
@@ -154,6 +158,22 @@ public sealed class AuthService : IAuthService
                     user,
                     request.RecoveryCode.Replace(" ", string.Empty));
                 verified = redeem.Succeeded;
+            }
+            else
+            {
+                // Kod henüz girilmediyse e-posta ile 6 haneli 2FA doğrulama kodu gönder
+                var emailCode = await _userManager.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultEmailProvider);
+                _db.EmailOutboxes.Add(new EmailOutbox
+                {
+                    ToAddress = user.Email!,
+                    Subject = "Giriş Doğrulama Kodunuz — Toprak & Sır",
+                    HtmlBody = $"<p>Merhaba {WebUtility.HtmlEncode(user.FirstName)},</p>" +
+                               $"<p>Giriş doğrulama kodunuz: <strong style=\"font-size:20px;letter-spacing:3px;\">{WebUtility.HtmlEncode(emailCode)}</strong></p>",
+                    PlainTextBody = $"Giriş doğrulama kodunuz: {emailCode}",
+                    Locale = "tr",
+                    Status = OutboxStatus.Pending
+                });
+                await _db.SaveChangesAsync(ct);
             }
 
             if (!verified)

@@ -35,21 +35,30 @@ public sealed class AdminSettingsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<SiteSettingDto>>> GetAll(CancellationToken ct)
     {
-        var existing = await _db.SiteSettings.ToListAsync(ct);
+        var existing = await _db.SiteSettings.AsNoTracking().ToListAsync(ct);
         var added = false;
 
         foreach (var (key, val, desc) in DefaultSettings)
         {
             if (existing.All(s => s.Key != key))
             {
-                var item = new SiteSetting { Key = key, Value = val, Description = desc };
-                _db.SiteSettings.Add(item);
-                existing.Add(item);
+                _db.SiteSettings.Add(new SiteSetting { Key = key, Value = val, Description = desc });
                 added = true;
             }
         }
 
-        if (added) await _db.SaveChangesAsync(ct);
+        if (added)
+        {
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                // Eşzamanlı ilk istek aynı varsayılan anahtarları zaten eklemiş olabilir
+            }
+            existing = await _db.SiteSettings.AsNoTracking().ToListAsync(ct);
+        }
 
         return Ok(existing.OrderBy(s => s.Key).Select(s => new SiteSettingDto(s.Key, s.Value, s.Description)).ToList());
     }

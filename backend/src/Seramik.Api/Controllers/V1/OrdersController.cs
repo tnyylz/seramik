@@ -74,19 +74,6 @@ public sealed class OrdersController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("orders/{orderNumber}/refund-request")]
-    [AllowAnonymous]
-    [EnableRateLimiting("commerce")]
-    public async Task<ActionResult<object>> RequestRefund(
-        string orderNumber,
-        [FromBody] RequestOrderRefundRequest request,
-        CancellationToken ct = default)
-    {
-        var userId = GetOptionalUserId();
-        var id = await _orderService.RequestRefundAsync(orderNumber, userId, request, ct);
-        return Ok(new { id });
-    }
-
     // --- Adres Defteri ---
 
     [HttpGet("addresses")]

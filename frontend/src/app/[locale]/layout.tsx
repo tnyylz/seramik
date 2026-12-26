@@ -5,6 +5,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { notFound } from "next/navigation";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { CookieConsentBanner } from "@/components/layout/CookieConsentBanner";
 import "../globals.css";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -60,11 +61,6 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-// next-intl sunucu fonksiyonları (getMessages, getTranslations) dinamik veri erişimi kullanır.
-// Bu layout'un tüm locale'leri için blocking render'a izin veriyoruz.
-// Daha iyi bir çözüm için Phase 1'de Suspense boundary'ler eklenecek.
-export const instant = false;
-
 /* ─────────────────────────────────────────────────────────────────────────────
    Layout
    ─────────────────────────────────────────────────────────────────────────── */
@@ -89,7 +85,10 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${playfair.variable} ${inter.variable}`}>
       <body>
         <NextIntlClientProvider messages={messages}>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            {children}
+            <CookieConsentBanner />
+          </QueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>

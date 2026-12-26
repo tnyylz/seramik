@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { ApiError } from "@/lib/auth-api";
@@ -10,8 +11,16 @@ export function CustomOrderForm() {
   const t = useTranslations("customOrdersPage");
   const locale = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const refProduct = searchParams.get("ref");
 
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(
+    refProduct
+      ? locale === "en"
+        ? `Custom order request inspired by "${refProduct}": `
+        : `"${refProduct}" benzeri özel üretim talebi: `
+      : ""
+  );
   const [desiredDate, setDesiredDate] = useState("");
   const [budgetMin, setBudgetMin] = useState("");
   const [budgetMax, setBudgetMax] = useState("");

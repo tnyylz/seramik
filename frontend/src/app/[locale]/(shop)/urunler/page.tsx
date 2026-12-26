@@ -112,7 +112,7 @@ async function CatalogContent({
           step="10"
           defaultValue={minPrice ?? ""}
           placeholder={locale === "en" ? "Min TRY" : "Min ₺"}
-          className="w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
+          className="w-[calc(50%-0.375rem)] sm:w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
         />
         <input
           type="number"
@@ -121,7 +121,7 @@ async function CatalogContent({
           step="10"
           defaultValue={maxPrice ?? ""}
           placeholder={locale === "en" ? "Max TRY" : "Max ₺"}
-          className="w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
+          className="w-[calc(50%-0.375rem)] sm:w-28 rounded-lg border border-sage/50 bg-white px-3 py-2 text-sm"
         />
         <label className="flex items-center gap-2 text-xs text-text cursor-pointer select-none px-1">
           <input
@@ -177,7 +177,7 @@ async function CatalogContent({
           ))}
         </div>
 
-        <div className="flex items-center gap-2 text-sm font-sans">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-sans">
           <span className="text-text-muted">{t("sortLabel")}:</span>
           {[
             { key: "sort_order", label: t("sortDefault") },

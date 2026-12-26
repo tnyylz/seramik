@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Seramik.Application.Modules.CustomOrders;
 
 namespace Seramik.Api.Controllers.V1;
@@ -20,6 +21,7 @@ public sealed class CustomOrdersController : ControllerBase
 
     [HttpPost]
     [RequestSizeLimit(55 * 1024 * 1024)]
+    [EnableRateLimiting("commerce")]
     public async Task<ActionResult<CustomOrderDetailDto>> Create(
         [FromForm] string description,
         [FromForm] DateOnly? desiredDate,

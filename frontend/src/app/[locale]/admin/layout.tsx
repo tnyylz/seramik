@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Link } from "@/i18n/routing";
 import { getServerSession } from "@/lib/auth-server";
@@ -15,14 +16,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function AdminLayout({
+async function AdminSessionGate({
   children,
-  params,
+  locale,
 }: {
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
+  locale: string;
 }) {
-  const { locale } = await params;
   const session = await getServerSession();
 
   if (!session.authenticated || !session.user) {
@@ -57,4 +57,26 @@ export default async function AdminLayout({
   }
 
   return <AdminShell user={session.user}>{children}</AdminShell>;
+}
+
+export default async function AdminLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center text-sm text-text-muted">
+          Yönetim paneli yükleniyor...
+        </div>
+      }
+    >
+      <AdminSessionGate locale={locale}>{children}</AdminSessionGate>
+    </Suspense>
+  );
 }

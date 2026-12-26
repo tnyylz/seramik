@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -33,11 +33,24 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { rememberMe: false },
   });
+
+  useEffect(() => {
+    try {
+      const savedEmail = localStorage.getItem("seramik_remembered_email");
+      if (savedEmail) {
+        setValue("email", savedEmail);
+        setValue("rememberMe", true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [setValue]);
 
   const onSubmit = async (values: FormValues) => {
     setServerError(null);
@@ -53,11 +66,27 @@ export default function LoginPage() {
       });
 
       if (res.requiresTwoFactor) {
+        if (needsTwoFactor && values.twoFactorCode) {
+          setServerError(
+            locale === "en"
+              ? "Invalid verification code. Please check your Authenticator app."
+              : "Doğrulama kodu geçersiz. Authenticator uygulamanızdaki güncel 6 haneli kodu girin."
+          );
+        }
         setNeedsTwoFactor(true);
         return;
       }
 
       if (res.succeeded) {
+        try {
+          if (values.rememberMe) {
+            localStorage.setItem("seramik_remembered_email", values.email);
+          } else {
+            localStorage.removeItem("seramik_remembered_email");
+          }
+        } catch {
+          // ignore
+        }
         await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
         if (res.requiresTwoFactorSetup) {
           router.push("/hesabim");
@@ -155,11 +184,17 @@ export default function LoginPage() {
 
           {needsTwoFactor && (
             <div className="p-3 rounded-md bg-surface/70 border border-sage/40 space-y-2">
-              <p className="text-xs text-text-muted">{t("twoFactorPrompt")}</p>
+              <p className="text-xs text-text-muted">
+                {locale === "en"
+                  ? "Enter the 6-digit verification code sent to your email (or from your Authenticator app)."
+                  : "E-posta adresinize gönderilen (veya Authenticator uygulamanızdaki) 6 haneli doğrulama kodunu girin."}
+              </p>
               <label className="block text-sm font-sans text-text">{t("twoFactorCode")}</label>
               <input
                 type="text"
                 inputMode="numeric"
+                autoFocus
+                placeholder="123456"
                 {...register("twoFactorCode")}
                 className="w-full px-3.5 py-2 rounded-md border border-sage/50 bg-background focus:outline-none focus:border-primary"
               />

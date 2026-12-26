@@ -45,7 +45,17 @@ export async function SiteHeader({ locale }: { locale: string }) {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/urunler"
+            aria-label={locale === "en" ? "Search products" : "Ürün ara"}
+            title={locale === "en" ? "Search products" : "Ürün ara"}
+            className="p-2 rounded-full text-text hover:bg-surface hover:text-primary transition-colors"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.6} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </Link>
           <LocaleSwitcher currentLocale={locale} />
           <AuthNavStatus />
 

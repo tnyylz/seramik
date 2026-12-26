@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Seramik.Application.Common.Interfaces;
 using Seramik.Application.Modules.Catalog;
@@ -82,6 +83,7 @@ public sealed class FavoritesController : ControllerBase
     }
 
     [HttpPost("{productId:guid}")]
+    [EnableRateLimiting("commerce")]
     public async Task<IActionResult> Add(Guid productId, CancellationToken ct)
     {
         var userId = GetUserId();
@@ -98,6 +100,7 @@ public sealed class FavoritesController : ControllerBase
     }
 
     [HttpDelete("{productId:guid}")]
+    [EnableRateLimiting("commerce")]
     public async Task<IActionResult> Remove(Guid productId, CancellationToken ct)
     {
         var userId = GetUserId();

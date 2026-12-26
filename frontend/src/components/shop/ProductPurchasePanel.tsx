@@ -318,7 +318,25 @@ export function ProductPurchasePanel({
           </button>
         </div>
 
-        {!canPurchase && (
+        {!canPurchase && product.productType === "unique" && (
+          <div className="rounded-lg border border-sage/40 bg-surface/60 p-4 space-y-3">
+            <p className="text-xs font-medium text-primary">
+              {locale === "en"
+                ? "This one-of-a-kind piece has been sold."
+                : "Bu tekil el yapımı parça satılmıştır."}
+            </p>
+            <Link
+              href={`/ozel-siparis?ref=${encodeURIComponent(product.name)}`}
+              className="inline-block px-4 py-2 rounded-md bg-primary text-text-on-primary text-xs font-medium hover:bg-primary/90 transition-colors"
+            >
+              {locale === "en"
+                ? "Request Similar Custom Piece"
+                : "Benzerini Özel Sipariş Ver"}
+            </Link>
+          </div>
+        )}
+
+        {!canPurchase && product.productType !== "unique" && (
           <form
             onSubmit={async (e) => {
               e.preventDefault();

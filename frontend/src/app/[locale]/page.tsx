@@ -79,7 +79,7 @@ export default async function HomePage({
           <div className="lg:col-span-6">
             <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-surface shadow-sm">
               <Image
-                src="/images/hero-ceramic.svg"
+                src="/images/hero-ceramic.jpg"
                 alt={t("heroTitle")}
                 fill
                 priority
@@ -193,28 +193,74 @@ export default async function HomePage({
           </div>
         </section>
 
+        {/* Atölye Güvence Şeridi */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                title: locale === "en" ? "1240°C Stoneware" : "1240°C Taş Seramik",
+                desc: locale === "en" ? "Lead-free & food-safe glazes" : "Gıdaya uygun kurşunsuz sır",
+              },
+              {
+                title: locale === "en" ? "Handcrafted" : "Yüzde 100 El İşçiliği",
+                desc: locale === "en" ? "Small-batch wheel thrown" : "Çömlekçi çarkında tek tek",
+              },
+              {
+                title: locale === "en" ? "Protected Shipping" : "Kırılma Garantili Kargo",
+                desc: locale === "en" ? "Cushioned eco packaging" : "Özel petekli koruyucu paket",
+              },
+              {
+                title: locale === "en" ? "Moda Studio" : "Moda Atölye Deneyimi",
+                desc: locale === "en" ? "Weekly wheel workshops" : "Haftalık uygulamalı seanslar",
+              },
+            ].map((badge) => (
+              <div
+                key={badge.title}
+                className="rounded-xl border border-sage/25 bg-white/70 px-4 py-3.5 text-center sm:text-left"
+              >
+                <p className="font-serif text-base text-primary font-medium">{badge.title}</p>
+                <p className="text-xs text-text-muted font-sans mt-0.5">{badge.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Galeri Şeridi */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-6">
-          <div className="mb-8">
-            <h2 className="font-serif text-3xl text-primary">{t("galleryTitle")}</h2>
-            <p className="text-sm text-text-muted font-sans mt-1">{t("gallerySubtitle")}</p>
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
+          <div className="flex items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="font-serif text-3xl text-primary">{t("galleryTitle")}</h2>
+              <p className="text-sm text-text-muted font-sans mt-1">{t("gallerySubtitle")}</p>
+            </div>
+            <Link
+              href="/galeri"
+              className="text-sm font-sans font-medium text-secondary hover:text-primary underline underline-offset-4"
+            >
+              {locale === "en" ? "View Gallery" : "Galeriyi Gör"} →
+            </Link>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className="relative aspect-square rounded-lg overflow-hidden bg-surface"
+            {[
+              { src: "/images/workshop-wheel.jpg", alt: "Çömlekçi çarkında şekillendirme" },
+              { src: "/images/vase-cobalt.jpg", alt: "Kobalt mavi seramik vazo" },
+              { src: "/images/plate-set.jpg", alt: "Adaçayı sırlı yemek tabakları" },
+              { src: "/images/teapot-ceramic.jpg", alt: "Bambu saplı taş seramik demlik" },
+            ].map((item) => (
+              <Link
+                key={item.src}
+                href="/galeri"
+                className="group relative aspect-square rounded-xl overflow-hidden bg-surface border border-sage/25"
               >
                 <Image
-                  src="/images/hero-ceramic.svg"
-                  alt={t("galleryTitle")}
+                  src={item.src}
+                  alt={item.alt}
                   fill
                   sizes="(max-width: 768px) 50vw, 25vw"
                   placeholder="blur"
                   blurDataURL={BLUR_PLACEHOLDER_DATA_URL}
-                  className="object-cover opacity-90 hover:opacity-100 transition-opacity"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-              </div>
+              </Link>
             ))}
           </div>
         </section>

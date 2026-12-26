@@ -34,9 +34,9 @@ export async function SiteFooter({ locale }: { locale: string }) {
             {t("legalTitle")}
           </h3>
           <ul className="space-y-2 text-sm text-text-muted mb-5">
+            <li><Link href="/iletisim" className="hover:text-primary">{locale === "en" ? "Contact" : "İletişim"}</Link></li>
             <li><Link href="/kvkk" className="hover:text-primary">{t("kvkk")}</Link></li>
             <li><Link href="/mesafeli-satis" className="hover:text-primary">{t("distanceSales")}</Link></li>
-            <li><Link href="/iade-kosullari" className="hover:text-primary">{t("returns")}</Link></li>
           </ul>
 
           <a

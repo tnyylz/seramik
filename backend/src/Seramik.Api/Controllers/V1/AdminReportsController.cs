@@ -102,13 +102,13 @@ public sealed class AdminReportsController : ControllerBase
             ? await _db.OrderItems.AsNoTracking()
                 .Where(i => orderIds.Contains(i.OrderId))
                 .GroupBy(i => new { i.ProductId, i.ProductNameSnapshot })
+                .OrderByDescending(g => g.Sum(x => x.Quantity))
+                .Take(10)
                 .Select(g => new TopProductReportDto(
                     g.Key.ProductId,
                     g.Key.ProductNameSnapshot,
                     g.Sum(x => x.Quantity),
                     g.Sum(x => x.TotalPrice)))
-                .OrderByDescending(x => x.QuantitySold)
-                .Take(10)
                 .ToListAsync(ct)
             : [];
 
