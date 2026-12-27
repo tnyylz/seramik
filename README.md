@@ -1,112 +1,112 @@
-# Toprak & Sır — El Yapımı Seramik E-Ticaret ve Atölye Platformu
+# Toprak & Sır — Handmade Ceramics E-Commerce & Studio Platform
 
-**Toprak & Sır**, el yapımı seramik ürünlerin satışını, kişiye özel tasarım siparişlerinin teklif–onay–ödeme sürecini, fiziksel atölye seans rezervasyonlarını ve dijital hediye çeklerini tek bir modern web platformunda birleştiren tam kapsamlı (full-stack) bir e-ticaret ve stüdyo yönetim uygulamasıdır.
+**Toprak & Sır** is a full-stack e-commerce, bespoke commission, and pottery workshop booking platform designed for an artisan ceramics studio. It brings together ready-to-ship and one-of-a-kind stoneware sales, custom order quoting workflows, scheduled workshop sessions, digital gift cards, and a role-based admin dashboard in a single cohesive application.
 
-![Toprak & Sır Stüdyo](frontend/public/images/hero-ceramic.jpg)
-
----
-
-## Öne Çıkan Özellikler
-
-### Mağaza & E-Ticaret
-- **Tekil (*Unique*) ve Çok Adetli (*Multiple*) Ürünler**: Tekil ürünlerde eşzamanlı sepet kilitlemeyi önleyen veritabanı düzeyinde rezervasyon kontrolü; çok adetli ürünlerde varyasyon (SKU/seçenek) bazlı stok ve ön sipariş desteği.
-- **Arama, Filtreleme ve Öneriler**: Ad/açıklama arama, min/max fiyat aralığı, "yalnızca stoktakiler" filtresi, kategori/sıralama; ürün detayında **"Benzer Ürünler"** ve **"Bunu Alanlar Şunları da Sepetine Ekledi"** önerileri.
-- **Sepet & Sunucu Tarafı Fiyatlama**: Misafir (`guest_token`) ve üyelikli sepet yönetimi, stok rezervasyon sayacı, ücretsiz kargo eşiği, indirim kuponu ve hediye çeki doğrulama.
-- **iyzico Ödeme Entegrasyonu**: Kart verisi tutulmadan Checkout Form entegrasyonu, idempotent callback doğrulama ve atomik sipariş/stok güncellemesi.
-
-### Atölye, Özel Sipariş ve Etkileşim
-- **Atölye & Seans Rezervasyonu**: Mekânlar, hizmetler (`Full` / `Deposit` / `None` ödeme modları), haftalık müsaitlik kuralları ve tatil istisnaları üzerinden otomatik seans üretimi, `.ics` takvim çıktısı ve e-posta bildirimleri.
-- **Kişiye Özel Sipariş Akışı**: Müşterilerin referans görsellerle talep oluşturması, adminin fiyat/süre/geçerlilik içeren teklif sunması ve durum makinesi (`PendingQuote → Quoted → Accepted → Paid → InProduction → Completed`) ile takip.
-- **Dijital Hediye Çeki**: HMAC-SHA256 özetli hediye çeki üretimi, ödeme onayı sonrası otomatik aktivasyon ve bakiye sorgulama.
-- **Müşteri Deneyimi**: Favoriler, stoğa gelince haber ver aboneliği, onaylı ürün yorumları ve Türkçe/İngilizce (`tr` / `en`) tam çoklu dil desteği.
-
-### Yönetim Paneli (`/admin`)
-- `Admin` ve `Staff` rol ayrımı (para iadeleri, kullanıcı/rol yönetimi ve site ayarları yalnızca `Admin`), canlı ortamda zorunlu 2FA ve tüm yazma işlemlerinde maskelenmiş `AuditLog` kaydı.
-- Panel özeti, ürün/varyasyon/WebP görsel yönetimi, stok hareketleri, sipariş ve kargo yönetimi, atölye seans takvimi, yorum onay kuyruğu, güvenli Markdown CMS (Hakkımızda, Blog, Galeri, SSS, KVKK, Mesafeli Satış) ve CSV enjeksiyon korumalı raporlar.
+![Toprak & Sır Studio](frontend/public/images/hero-ceramic.jpg)
 
 ---
 
-## Kullanılan Teknolojiler
+## Key Features
+
+### Storefront & E-Commerce
+- **Unique & Multiple-Quantity Products**: Database-level exclusive reservation constraints for one-of-a-kind (*Unique*) pieces to prevent concurrent cart locking, plus SKU/option variants, stock tracking, and pre-order support for multi-unit items.
+- **Search, Filtering & Recommendations**: Full-text name/description search, min/max price filtering, in-stock-only toggle, category and sort controls, plus **"Similar Products"** and **"Customers Also Bought"** recommendations on product detail pages.
+- **Cart & Server-Side Pricing**: Seamless guest (`guest_token` cookie) and authenticated cart management, timed stock reservations, free-shipping threshold progress, discount coupons, and gift card redemption—all calculated strictly on the server in `TRY`.
+- **iyzico Payment Integration**: Hosted Checkout Form integration without storing card data, featuring idempotent callback verification and atomic order/stock updates.
+
+### Workshops, Custom Orders & Engagement
+- **Workshop & Session Booking**: Locations, services (`Full` / `Deposit` / `None` payment modes), weekly availability rules, holiday exceptions, automatic session generation, `.ics` calendar exports, and email confirmations.
+- **Custom Order Quoting Workflow**: Authenticated customers submit bespoke design requests with reference images; staff/admin issue time-limited quotes tracked through a strict state machine (`PendingQuote → Quoted → Accepted → Paid → InProduction → Completed`).
+- **Digital Gift Cards**: HMAC-SHA256 hashed gift card codes, automatic activation and email delivery upon payment confirmation, and rate-limited balance lookup.
+- **Customer Experience**: Favorites, back-in-stock email subscriptions, moderated product reviews, and full bilingual support (`tr` / `en`).
+
+### Admin Panel (`/admin`)
+- Role-based access (`Admin` & `Staff`, with refunds, user/role management, and site settings restricted to `Admin`), mandatory 2FA in production, and masked `AuditLog` tracking on every write operation.
+- Dashboard KPIs, product/variant/WebP image management, stock movements, order & shipment tracking, workshop session calendar, review moderation queue, XSS-sanitized Markdown CMS (About, Blog, Gallery, FAQ, Legal pages), and formula-injection-safe CSV reports.
+
+---
+
+## Tech Stack
 
 ### Backend
 - **Framework**: .NET 10 / ASP.NET Core 10 (Modular Clean Architecture: `Api`, `Application`, `Domain`, `Infrastructure`)
-- **Veritabanı & ORM**: PostgreSQL + Entity Framework Core 10 (`Npgsql`, `EFCore.NamingConventions`, `xmin` iyimser eşzamanlılık)
-- **Kimlik & Güvenlik**: ASP.NET Core Identity (HttpOnly Cookie Auth + TOTP / E-posta 2FA), Çift Gönderimli Antiforgery (`XSRF-TOKEN`), Rate Limiting (`auth`, `commerce`, `reviews`)
-- **Doğrulama & İşleme**: FluentValidation, SkiaSharp (EXIF temizleme ve 400/800/1600 WebP üretimi), Iyzipay SDK, MailKit, Serilog
+- **Database & ORM**: PostgreSQL + Entity Framework Core 10 (`Npgsql`, `EFCore.NamingConventions`, `xmin` optimistic concurrency)
+- **Auth & Security**: ASP.NET Core Identity (HttpOnly Cookie Auth + TOTP / Email 2FA), Double-Submit Antiforgery (`XSRF-TOKEN`), Rate Limiting (`auth`, `commerce`, `reviews`)
+- **Validation & Processing**: FluentValidation, SkiaSharp (EXIF stripping and `400/800/1600 px` WebP generation), Iyzipay SDK, MailKit, Serilog
 
 ### Frontend
 - **Framework**: Next.js 16.5 (App Router, Turbopack) & React 19
-- **Dil & Stil**: TypeScript 5, Tailwind CSS v4
-- **Çoklu Dil & State**: `next-intl` (`tr` / `en`), TanStack Query v5, React Hook Form + Zod
-- **Diğer**: `qrcode` (2FA QR üretimi), `framer-motion`
+- **Language & Styling**: TypeScript 5, Tailwind CSS v4
+- **i18n & State**: `next-intl` (`tr` / `en`), TanStack Query v5, React Hook Form + Zod
+- **Utilities**: `qrcode` (2FA QR setup), `framer-motion`
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```text
 seramik/
 ├── backend/
 │   ├── src/
-│   │   ├── Seramik.Api/            # Controller'lar, Middleware, Program.cs, Filtreler
-│   │   ├── Seramik.Application/    # Servis arayüzleri, DTO'lar, FluentValidation, Güvenlik
-│   │   ├── Seramik.Domain/         # Modül varlıkları (Catalog, Orders, Bookings, GiftCards, vb.)
-│   │   └── Seramik.Infrastructure/ # EF Core AppDbContext, Migration'lar, Servisler, Seed, Storage
+│   │   ├── Seramik.Api/            # Controllers, Middleware, Filters, Program.cs
+│   │   ├── Seramik.Application/    # Service interfaces, DTOs, FluentValidation, Security helpers
+│   │   ├── Seramik.Domain/         # Domain entities (Catalog, Orders, Bookings, GiftCards, etc.)
+│   │   └── Seramik.Infrastructure/ # EF Core AppDbContext, Migrations, Services, Seed, Storage
 │   └── tests/
-│       └── Seramik.IntegrationTests/ # Gerçek PostgreSQL üzerinde stok yarışı, ödeme, auth ve admin testleri
+│       └── Seramik.IntegrationTests/ # Real PostgreSQL tests for race conditions, payments, auth & admin
 ├── frontend/
-│   ├── messages/                   # tr.json & en.json çeviri dosyaları
-│   ├── public/images/              # Stüdyo ve vitrin görselleri
+│   ├── messages/                   # tr.json & en.json translation files
+│   ├── public/images/              # Studio & storefront imagery
 │   └── src/
-│       ├── app/[locale]/           # Vitrin, hesap ve yönetim paneli sayfaları
-│       ├── components/             # Modüler UI bileşenleri
-│       └── lib/                    # API istemcileri ve yardımcılar
+│       ├── app/[locale]/           # Storefront, account & admin routes
+│       ├── components/             # Modular UI components
+│       └── lib/                    # API clients & helpers
 └── docs/
-    ├── PROJECT_MAP.md              # Dosya ve modül haritası
-    ├── SITE_ISLEYIS_VE_OZELLIKLER.md # Tüm alt sayfaların ayrıntılı işleyiş rehberi
-    └── DEPLOYMENT.md               # Yayın ve ortam yapılandırma notları
+    ├── PROJECT_MAP.md              # Module & file map
+    ├── SITE_ISLEYIS_VE_OZELLIKLER.md # Detailed page-by-page functional guide
+    └── DEPLOYMENT.md               # Production deployment & environment notes
 ```
 
 ---
 
-## Kurulum ve Yerel Çalıştırma
+## Getting Started
 
-### Gereksinimler
+### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/)
 - [Node.js 20+](https://nodejs.org/)
-- [PostgreSQL](https://www.postgresql.org/) (`seramik_dev` ve testler için `seramik_test` veritabanları)
+- [PostgreSQL](https://www.postgresql.org/) (`seramik_dev` and `seramik_test` databases)
 
-### 1. Backend Yapılandırması ve Çalıştırma
+### 1. Backend Setup & Run
 ```powershell
-# Gizli anahtarları user-secrets ile tanımlayın
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=seramik_dev;Username=postgres;Password=SIFRENIZ" --project backend/src/Seramik.Api
-dotnet user-secrets set "Storage:RootPath" "C:\yol\seramik\uploads" --project backend/src/Seramik.Api
+# Configure required user secrets
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=seramik_dev;Username=postgres;Password=YOUR_PASSWORD" --project backend/src/Seramik.Api
+dotnet user-secrets set "Storage:RootPath" "C:\path\to\seramik\uploads" --project backend/src/Seramik.Api
 
-# (Opsiyonel) İlk admin kullanıcısı ve iyzico sandbox anahtarları
+# (Optional) Initial admin seed credentials
 dotnet user-secrets set "Seed:AdminEmail" "admin@topraksir.local" --project backend/src/Seramik.Api
-dotnet user-secrets set "Seed:AdminPassword" "GucluSifre123!" --project backend/src/Seramik.Api
+dotnet user-secrets set "Seed:AdminPassword" "StrongPassword123!" --project backend/src/Seramik.Api
 
-# Veritabanı şemasını uygulayın
+# Apply database migrations
 dotnet ef database update --project backend/src/Seramik.Infrastructure --startup-project backend/src/Seramik.Api
 
-# API sunucusunu başlatın (http://localhost:5080)
+# Start the API server (http://localhost:5080)
 dotnet run --project backend/src/Seramik.Api
 ```
 
-### 2. Frontend Kurulumu ve Çalıştırma
+### 2. Frontend Setup & Run
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
-Uygulama varsayılan olarak `http://localhost:3000` adresinde açılır; `/api/**` ve `/media/**` istekleri Next.js `rewrites` üzerinden backend'e yönlendirilir.
+The frontend runs at `http://localhost:3000`, proxying `/api/**` and `/media/**` to the backend via Next.js `rewrites`.
 
-### 3. Testler ve Tip Kontrolü
+### 3. Tests & Type Checking
 ```powershell
-# Backend entegrasyon testleri
+# Backend integration tests
 dotnet test backend/Seramik.slnx
 
-# Frontend tip kontrolü ve production build
+# Frontend type check & production build
 cd frontend
 npx tsc --noEmit
 npm run build
@@ -114,7 +114,7 @@ npm run build
 
 ---
 
-## Dokümantasyon
-- Tüm alt sayfaların ve iş kurallarının ayrıntılı özeti için: [docs/SITE_ISLEYIS_VE_OZELLIKLER.md](docs/SITE_ISLEYIS_VE_OZELLIKLER.md)
-- Modül ve dosya haritası için: [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md)
-- Production yayın adımları için: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+## Documentation
+- Page-by-page functional & business rules guide: [docs/SITE_ISLEYIS_VE_OZELLIKLER.md](docs/SITE_ISLEYIS_VE_OZELLIKLER.md)
+- Codebase module map: [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md)
+- Production deployment notes: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
